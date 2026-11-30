@@ -460,7 +460,9 @@ def log_result(variant, target, set_name, feats, params, cv, real=None, syntheti
            "params": json.dumps(params, default=str), **cv, **(real or {}), **(synthetic_test or {}), "notes": notes,
            "logged_at": pd.Timestamp.now().isoformat(timespec="seconds")}
     df = pd.DataFrame([row])
-    df.to_csv(RESULTS, mode="a", header=not RESULTS.exists(), index=False)
+    if RESULTS.exists():   # rows differ in columns (real / test metrics): rewrite the file with every column
+        df = pd.concat([pd.read_csv(RESULTS), df], ignore_index=True)
+    df.to_csv(RESULTS, index=False)
     return row
 
 print(f"synthetic train: pre {len(rows(SYN_TRAIN, 'pre')):,} / post {len(rows(SYN_TRAIN, 'post')):,} rows; "

@@ -81,6 +81,7 @@ Newest entries go at the top of each section. (Kept up to date with every task; 
 
 ## Tooling
 
+- **Test shared logging with rows of different shapes.** `log_result` appended CSV rows with a header written once; the first real-data row (more columns) made `results.csv` unreadable. The task-file check had logged only same-shaped rows, so it passed. It now rewrites the file with every column, and the check logs a CV-only row before a CV+real row.
 - **Network timeouts are `OSError`, not `RuntimeError`.** A long LLM run crashed on a read timeout. Catch `OSError` too,
   cache each result as it arrives, and check a new API key with one cheap request (`GET /models`) before a long run.
 

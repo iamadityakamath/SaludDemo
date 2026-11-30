@@ -18,6 +18,34 @@ Updated after each notebook.
 | Choosing | corrected resampled t-test (Nadeau–Bengio) + one-standard-error rule (simplest within 1 SE) | fold scores are correlated; prefer explainable models |
 | Feature sets | `FS_ALL` 23 · `FS_PRUNED` 14 (duplicates removed) · `FS_TRANSFER` 11 (also no prior-contact features, which the real data lacks) | notebook 00 §3–4 |
 
+## Team model results on the master file (task files, 2026-11-19)
+
+One row per family as results come in. Details: `Phase 2/notebooks/<family>/report.md`. Real AUC = within-group,
+repeated grouped 5-fold over real patients (58 pre / 47 post); rule baseline real 0.716 pre / 0.720 post, synthetic test 0.677.
+
+| Family | Target | Final model | Set (n) | CV AUC ± SE | Real AUC | Synthetic test AUC (95% CI) |
+|---|---|---|---|---|---|---|
+| Decision tree | pre | depth 5, leaf 50, isotonic | tiers12 (7) | 0.706 ± 0.007 | 0.810 (single model 0.80, CI 0.68–0.91) | 0.701 (0.677–0.723) |
+| Decision tree | post | depth 8, leaf 200, entropy | tiers12 (10) | 0.799 ± 0.008 | 0.714 (rule 0.720) | 0.782 (0.757–0.806) |
+| Logistic regression (Avni) | pre | L2 + cubic splines (3 knots), C 0.01, real wt 1 | all (21) | 0.717 ± 0.010 | 0.873 | 0.700 (0.676–0.724) |
+| Logistic regression (Avni) | post | plain L2, C 0.032, real wt 0 | tiers12 (10) | 0.798 ± 0.007 | 0.757 | 0.779 (0.753–0.803) |
+| Random forest (Ibrahim) | pre | extra trees, depth 8, leaf 5, balanced_subsample, real wt 5 | tiers12 (7) | 0.713 ± 0.007 | 0.841 | 0.702 (0.677–0.726) |
+| Random forest (Ibrahim) | post | random forest, depth 8, leaf 5, balanced_subsample, real wt 1 | tiers12 (10) | 0.803 ± 0.007 | 0.747 | 0.783 (0.757–0.807) |
+| Gradient boosting (Ananya) | pre | LightGBM, 4 leaves, 296 trees, real wt 0 | tiers12 (7) | 0.713 ± 0.011 | 0.833 | 0.704 (0.679–0.727) |
+| Gradient boosting (Ananya) | post | LightGBM monotone, 7 leaves, 187 trees, real wt 0 | tiers12 (10) | 0.804 ± 0.008 | 0.742 | 0.785 (0.760–0.809) |
+
+Decision tree: matches logistic regression on CV for both targets; readable depth-3 costs 0.008 pre, 0.025 post;
+real weight 0–5 makes no reliable difference, 20 hurts; post-call does not beat the rule on real calls.
+
+**Review, 2026-11-30.** I recomputed the scores from each branch's saved prediction files, which use the same 1,702 pre / 1,365 post test rows; every
+test AUC matches its report. Paired bootstrap on the test split: the best (GB) beats each other family by 0.002–0.006,
+and every 95% CI includes 0, so **the four families are tied**. Their predictions correlate at 0.84–0.98 (Spearman), and a
+simple average of the four scores 0.706 pre / 0.783 post, so averaging adds nothing. Calibration: GB and DT are
+best (Brier 0.204 / 0.205 pre). RF pre is under-predicted (mean p 0.50 vs 0.57 actual, slope 1.27) because of
+`balanced_subsample` and real weight 5. Process: RF ran `final_model` three times for post and then removed the duplicate
+log rows (rule: once). Real looks were LR 34, RF 33 and GB 42. The real-AUC gaps (LR pre 0.873 vs 0.81–0.84) are inside the fold SD (~0.10).
+Still to come: scorecard (Sharayu) and other models (Rudrakshi).
+
 ## Feature importance on the master file (notebook 02, synthetic train, grouped 5-fold; reproducible)
 
 Chosen and scored on the same rows (optimistic for the chosen sets):
