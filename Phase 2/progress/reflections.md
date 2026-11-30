@@ -179,6 +179,19 @@ Real-data numbers come from very few rows, so treat them as directions, not meas
     - **Ask Salud:** a dated balance history, or the charge transactions.
 ---
 
+## 2026-11-19 · Decision tree (Task 3) done; shared logging bug fixed in all task files
+
+Worked as a teammate would: branch `task/decision_tree`, data file in the root, notebook in `Phase 2/notebooks/decision_tree/`.
+Final: pre-call depth-5 isotonic tree on tiers12 (CV 0.706, real 0.810, test 0.701); post-call depth-8 tree on tiers12 (CV 0.799,
+real 0.714 = rule level, test 0.782). Report: `Phase 2/notebooks/decision_tree/report.md`.
+
+Found by running it end to end: `log_result` broke `results.csv` once rows with real metrics were added (header written once).
+Fixed in the shared code of all six task files; the check now logs mixed row shapes. Teammates must pull it. The notebook ran
+three times (crash at the last cell; then rule printing and a class-weight tie-break): 102 real looks and 3 test scorings in
+total, same choice each time; stated in the report.
+
+---
+
 ## 2026-11-19 · Merged to main; teammates keep the data file in the repository root
 
 **Merge:** `final` fast-forwarded into `main` (nothing on main was missing from final). Main deploys the live website, so
