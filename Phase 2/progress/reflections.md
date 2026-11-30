@@ -179,6 +179,25 @@ Real-data numbers come from very few rows, so treat them as directions, not meas
     - **Ask Salud:** a dated balance history, or the charge transactions.
 ---
 
+## 2026-11-30 · Team review, four branches merged into main, other models (Task 6) finished
+
+**Review:** recomputed every test AUC from the branches' saved prediction files. All of them match the reports. On the same test rows,
+LR, tree, RF and GB are tied (paired differences ≤ 0.006, every CI includes 0). Their predictions correlate at 0.84–0.98,
+so averaging them adds nothing.
+
+**Merged** `task/logistic_regression`, `task/random_forest`, `task/gradient_boosting` and `task/decision_tree` into main
+(`--no-ff`, no conflicts). Tidied: README statuses, and the RF report put in the template structure (numbers unchanged).
+
+**Other models:** Rudrakshi had pushed a notebook straight to main. Its real-data step used placeholder configs, and its finals were
+hard-coded, never checked on real data, and never run, so there were no results, predictions or report. It was rebuilt in the decision-tree notebook's format,
+keeping her per-variant code. The new version picks the tuning sets from the screen and runs the selection rule in code. Final: kNN k 200 (pre) and MLP (32, 16) on
+`stable` (post). It ties every other family. Branch `task/other_models`, merged into main.
+
+**Would do differently:** ask teammates to work on a branch and to run the notebook to the end before pushing. A notebook that
+has never run can look complete.
+
+---
+
 ## 2026-11-19 · Decision tree (Task 3) done; shared logging bug fixed in all task files
 
 Worked as a teammate would: branch `task/decision_tree`, data file in the root, notebook in `Phase 2/notebooks/decision_tree/`.
