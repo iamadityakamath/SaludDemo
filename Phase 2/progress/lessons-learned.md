@@ -44,6 +44,19 @@ Newest entries go at the top of each section. (Kept up to date with every task; 
 
 ## Modelling
 
+- **Score the models on the rows they will be used on.** The pre-call model was trained on calls that are 72% inbound,
+  but a call list is outbound; it predicted 53% where 43% paid (campaign: 53% vs 36%). Adding the channel fixed the level.
+  Always check the AUC *within* the use-case group too: the channel's +0.025 came from separating channels, not from
+  ranking a campaign list better (0.697 → 0.695).
+- **When every method lands on the same number, the data is the limit, not the model.** 248 runs (features, ensembles,
+  weights, tuning) moved AUC by ≤ 0.002 except one new input. Learning curves on 25× more generated data added only +0.01,
+  and an oracle with the hidden traits another +0.01. Look for new information, not new algorithms.
+- **An additive model with monotone constraints is the explainable choice at no cost here.** One input per tree gives exact
+  per-feature points (reason codes add up to the score); the constraints stop reasons that read backwards. It was within
+  0.002 AUC of the best.
+- **Check a generator-based experiment reproduces the real pipeline first.** Rebuilding the master world with the same
+  code reproduced every model input exactly, so curves on new worlds are comparable.
+- **Don't run heavy jobs side by side with a notebook.** LightGBM thread contention made one run take 2 h 15 min instead of 16 min.
 - **kNN on data with many identical rows needs a large k and uniform weights.** With k 15 and distance weights, it scored 0.665 / 0.760 with calibration slope
   0.17 / 0.33. With k 100–200 and uniform weights, it reached 0.708 / 0.796 with slope about 1. Without scaling, post-call kNN loses 0.08: wide-range day counts
   swamp the 0/1 call flags in the distance.

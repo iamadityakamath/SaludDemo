@@ -173,6 +173,11 @@ So models are trained on a **synthetic world** (a simulated call centre in Salud
 the real calls. Results, methods and known issues: [`Phase 2/progress/eval-model.md`](Phase%202/progress/eval-model.md) and the watch list at the top of
 [`Phase 2/progress/reflections.md`](Phase%202/progress/reflections.md).
 
+**Final model and recommendations (2026-11-30):** [`Phase 2/progress/final-analysis.md`](Phase%202/progress/final-analysis.md)
+gives what limits accuracy, why a patient scores low or high (points and reason codes), what more data would do, and what
+to collect next. Notebook: `Phase 2/notebooks/final_model/final_model.ipynb`. The final models are monotone additive
+LightGBM: synthetic test AUC 0.723 pre-call / 0.787 post-call, and real 0.84 / 0.76 against the rule's 0.72 / 0.72.
+
 ### Two synthetic worlds
 
 | World | Config | Folder | Use |

@@ -18,6 +18,30 @@ Updated after each notebook.
 | Choosing | corrected resampled t-test (Nadeau–Bengio) + one-standard-error rule (simplest within 1 SE) | fold scores are correlated; prefer explainable models |
 | Feature sets | `FS_ALL` 23 · `FS_PRUNED` 14 (duplicates removed) · `FS_TRANSFER` 11 (also no prior-contact features, which the real data lacks) | notebook 00 §3–4 |
 
+## Final model (final analysis, 2026-11-30) — current status
+
+Details and explanations: `Phase 2/progress/final-analysis.md`; notebook `Phase 2/notebooks/final_model/final_model.ipynb`
+(248 logged runs; run three times with identical results; independent checks pass).
+
+| Target | Final model | Set (n) | CV AUC ± SE | Real AUC | Synthetic test AUC (95% CI) | Test Brier / slope |
+|---|---|---|---|---|---|---|
+| pre | monotone additive LightGBM (3 leaves, min 60, 2,000 trees, lr 0.01), real wt 0 | tiers12 + call channel (10) | 0.740 ± 0.009 | 0.838 | **0.723 (0.698–0.746)** | 0.201 / 1.01 |
+| post | same | tiers12 (10) | 0.802 ± 0.009 | 0.755 | **0.787 (0.761–0.811)** | 0.174 / 1.08 |
+
+On the same test rows the final pre-call model beats all five team families by +0.019 to +0.023 (paired bootstrap, every CI > 0);
+post-call +0.002 to +0.008 (n.s.).
+
+| Experiment (CV AUC, pre / post) | Result |
+|---|---|
+| Call channel (inbound / campaign / manual) | **0.717 → 0.742** / already in; outbound calibration 0.53 → 0.43 predicted vs 0.43 actual; within one channel unchanged |
+| 10 engineered history features; post-call extras | +0.000 / +0.000 |
+| Each patient counted once; ensembles; 30-setting GBM search | −0.002 to +0.0015 |
+| Monotone additive model, 108-setting grid | 0.740 / 0.803 (= spline LR within 0.002) |
+| Insurance + balance fields | −0.003 / −0.003 |
+| 25× more patients (generated worlds) | +0.010 / +0.006 (flexible GBM overtakes past ~24k patients) |
+| + hidden traits (oracle) | another +0.011 / +0.008; traits alone 0.58 / 0.59 |
+| Real vs synthetic classifier | AUC 0.81 (real: older accounts, 2× balances, 2× campaign calls) |
+
 ## Team model results on the master file (task files, 2026-11-19)
 
 One row per family as results come in. Details: `Phase 2/notebooks/<family>/report.md`. Real AUC = within-group,
