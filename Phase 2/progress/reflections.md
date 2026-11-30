@@ -179,6 +179,27 @@ Real-data numbers come from very few rows, so treat them as directions, not meas
     - **Ask Salud:** a dated balance history, or the charge transactions.
 ---
 
+## 2026-11-30 · Final analysis: what limits accuracy, the final explainable model, what to collect next
+
+**Asked:** improve accuracy as far as possible, explain why scores are low or high, and say what more data would do; the
+final hand-over to Salud. Findings: `Phase 2/progress/final-analysis.md`.
+
+**Decisions and why:**
+- **Diagnose before tuning.** The segment split showed the models were near-random within never-paid patients (61% of calls).
+  The call-channel table then showed the one strong signal the models lacked: campaign calls to never-paid patients pay
+  27% (synthetic) and 7% (real), against 46–48% for inbound calls.
+- **Checked whether the channel gain was real for the use case.** Within one channel it isn't (ranking unchanged). The gain
+  is calibration and between-channel ranking. Stated plainly in the findings, not oversold.
+- **Large-data question answered with the generator.** 12 new worlds were built after proving that the row-building code reproduces the
+  master file exactly. A 40,000-patient single world was too slow (superlinear), so 12 independent 4,000-patient worlds were
+  generated in parallel.
+- **Final model = monotone additive LightGBM.** It is equal to the best within one SE, its reason codes are exact, and no reason
+  points backwards. Real data and the test split confirmed the choice, and neither chose it.
+
+**Would do differently:** run the side checks after the notebook, not during it. Thread contention cost two hours on run 1.
+
+---
+
 ## 2026-11-30 · Team review, four branches merged into main, other models (Task 6) finished
 
 **Review:** recomputed every test AUC from the branches' saved prediction files. All of them match the reports. On the same test rows,
