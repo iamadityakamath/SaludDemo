@@ -10,6 +10,8 @@
     salud-propensity verify                # rebuild the master file's fields from the raw tables (separate code)
     salud-propensity qa                    # Stage 1 QA of the 84 real calls with the dashboard's prompt
                                            #   (SENDS the redacted transcripts to the LLM provider; cached)
+    salud-propensity score-real [--test]   # final models -> scores for the real calls in phase2.* (team DB, or the
+                                           #   'tests' branch with --test); --dry-run writes nothing
 
 Real data is read from the Neon schema `final`; synthetic from the world folder in paths.PHASE2_WORLDS
 (default "salud": Phase 2/data/synthetic_world_salud). Sentiment runs locally (nothing leaves the machine).
@@ -149,6 +151,31 @@ def cmd_verify(args) -> None:
     print("Verify: every checked field matches the raw tables.")
 
 
+def cmd_score_real(args) -> None:
+    import os
+
+    from ...llm_client import load_dotenv
+    from ...phase1.store import database_url
+    from .final_model import score_real, summary_text, write
+
+    run = score_real()
+    print(summary_text(run))
+    if args.dry_run:
+        print("Dry run: nothing written.")
+        return
+    load_dotenv()
+    if args.test:
+        url = os.environ.get("DATABASE_URL_TEST_UNPOOLED") or os.environ.get("DATABASE_URL_TEST")
+        if not url:
+            raise RuntimeError("DATABASE_URL_TEST is not set (the Neon 'tests' branch)")
+        print("Target: Neon 'tests' branch")
+    else:
+        url = database_url(direct=True)
+        print("Target: team database")
+    out = write(url, run, created_by=os.environ.get("SALUD_APP_USER") or os.environ.get("USER"))
+    print(f"Migration 011: {'applied' if out['migration_applied'] else 'already applied'}; written {out['rows']}; run {run['run_id']} is current.")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="salud-propensity", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -164,9 +191,13 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--world", choices=sorted(PHASE2_WORLDS), default="master")
     v = sub.add_parser("verify", help="rebuild the master file's fields from the raw tables with separate code and compare")
     v.add_argument("--sample", type=int, default=600, help="synthetic rows to check (all real rows are checked)")
+    r = sub.add_parser("score-real", help="score Salud's real calls with the final models and save them to phase2.* tables")
+    r.add_argument("--test", action="store_true", help="write to the Neon 'tests' branch (DATABASE_URL_TEST)")
+    r.add_argument("--dry-run", action="store_true", help="fit, check and summarise; write nothing")
     args = ap.parse_args(argv)
     try:
-        {"build": cmd_build, "sentiment": cmd_sentiment, "qa": cmd_qa, "master": cmd_master, "verify": cmd_verify}[args.cmd](args)
+        {"build": cmd_build, "sentiment": cmd_sentiment, "qa": cmd_qa, "master": cmd_master, "verify": cmd_verify,
+         "score-real": cmd_score_real}[args.cmd](args)
     except RuntimeError as e:
         sys.exit(f"Error: {e}")
     return 0

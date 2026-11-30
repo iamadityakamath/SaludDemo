@@ -5,7 +5,10 @@ One app for both phases:
   same layout, behaviour and data, plus **Salud's final-package calls** (76 more real calls, their own list group). Pick a call to see the caller's sentiment (KPI tiles and a chart over the call), the
   AI summary, the transcript with a score on every turn, the QA checklist with quoted evidence (click a quote to jump to
   it) and coaching tips. **Upload calls** saves transcripts and analyzes them straight away; **Re-analyze** redoes a call.
-- **Payment Propensity** (Phase 2): the training data overview and the selected feature sets; model results to come.
+- **Payment Propensity** (Phase 2): Salud's real calls only, each scored by the final model (before the call and after
+  it): the chance of a patient payment within 30 days, the score band, the reasons behind the score (points per input) and
+  whether the patient paid. Summary tiles compare the model with the rule "paid before, most recent first"; a presentation
+  mode hides call dates and IDs. The scores come from the `phase2` tables in the team database (below).
 
 The app is self-contained: it doesn't import the research code in `src/`. The Phase 1 logic (Groq review prompt,
 sentiment model and scoring, database writes) was ported from it and checked to give identical results (see below).
@@ -27,6 +30,22 @@ sentiment model and scoring, database writes) was ported from it and checked to 
 A call is reviewed once; opening it later shows the stored results. Calls missing a part are filled in when opened, and
 a background sweep (every 15 s) catches calls added any other way. Re-analyze replaces both parts for that one call.
 Reviews are cached on disk in `Phase 1/reports/llm_cache` (the same cache as the team dashboard).
+
+## Payment propensity scores
+
+The page reads `phase2.score_runs` and `phase2.real_call_scores` (migration `db/migrations/011_phase2_real_scores.sql`).
+They are written from the repository root by:
+
+```bash
+.venv/bin/salud-propensity score-real --dry-run   # fit, check, summarise; writes nothing
+.venv/bin/salud-propensity score-real --test      # the Neon 'tests' branch first
+.venv/bin/salud-propensity score-real             # the team database (applies migration 011 if missing)
+```
+
+It refits the final models exactly as `Phase 2/notebooks/final_model/final_model.ipynb` does (trained on synthetic rows
+only, so no real call is scored by a model that saw it) and stops unless they reproduce the notebook's committed test
+predictions. Each run is kept; the newest is marked current. To preview the app against another backend (for example
+one on the test database), start Vite with `SALUD_API=http://127.0.0.1:8010`.
 
 ## Structure
 

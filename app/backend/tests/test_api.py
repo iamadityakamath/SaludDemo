@@ -42,3 +42,30 @@ def test_upload_validation(client, monkeypatch):
 
 def test_health(client):
     assert client.get("/api/health").json()["database"] is True
+
+
+def test_propensity_scores(client, monkeypatch):
+    from salud_app.repositories import phase2 as repo
+    run = {"run_id": "final-x", "created_at": __import__("datetime").datetime(2026, 11, 30), "created_by": "t", "model": "m",
+           "settings": {}, "checks": {}, "metrics": {"pre": {}, "post": {}, "counts": {}}}
+    call = {"call_id": "c1", "target": "pre", "tcn_record_id": "T1", "call_at": None, "channel": "Inbound Call",
+            "history": "never paid", "scored": True, "not_scored_reason": None, "probability": 0.4, "score": 490, "tier": "C",
+            "points": {"Payment recency": -12.0}, "reasons_down": [{"reason": "Payment recency", "text": "has never made a payment", "points": -12}],
+            "reasons_up": [], "outcome_known": True, "paid": False, "rule_score": 0.0}
+    answers = iter([[run], [call]])
+    monkeypatch.setattr(db, "fetch_all", lambda sql, params=(): next(answers))
+    d = client.get("/api/phase2/scores").json()
+    assert d["available"] is True and d["run"]["run_id"] == "final-x" and d["calls"][0]["tier"] == "C"
+
+
+def test_propensity_scores_missing(client, monkeypatch):
+    import psycopg
+
+    def boom(sql, params=()):
+        raise psycopg.errors.UndefinedTable("no table")
+    monkeypatch.setattr(db, "fetch_all", boom)
+    d = client.get("/api/phase2/scores").json()
+    assert d["available"] is False and "score-real" in d["reason"]
+    monkeypatch.setattr(db, "fetch_all", lambda sql, params=(): [])
+    d = client.get("/api/phase2/scores").json()
+    assert d["available"] is False and "No scoring run" in d["reason"]

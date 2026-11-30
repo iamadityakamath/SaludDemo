@@ -78,3 +78,27 @@ export interface Phase2Summary {
   date_range: { first_call?: string | null; last_call?: string | null };
   feature_sets: Record<string, Record<string, string[]>>;
 }
+
+/** Payment propensity: the final models' scores for Salud's real calls (GET /api/phase2/scores). */
+export type Target = "pre" | "post";
+export interface Reason { reason: string; text: string; points: number }
+export interface PropensityCall {
+  call_id: string; target: Target; tcn_record_id: string | null; call_at: string | null; channel: string | null;
+  history: string; scored: boolean; not_scored_reason: string | null; probability: number | null; score: number | null;
+  tier: string | null; points: Record<string, { points: number; text: string }> | null; reasons_down: Reason[] | null; reasons_up: Reason[] | null;
+  outcome_known: boolean; paid: boolean | null; rule_score: number;
+}
+export interface AucCI { auc: number; low: number; high: number }
+export interface TargetMetrics {
+  scored: number; not_scored: number; with_outcome: number; pay_rate: number; mean_probability: number;
+  model_auc: AucCI; rule_auc: AucCI; fair_real_auc_notebook: number; synthetic_test_auc: number; synthetic_test_ci: [number, number];
+  by_third: { group: string; calls: number; model_pay_rate: number; rule_pay_rate: number }[];
+  by_tier: { tier: string; calls: number; mean_probability: number; pay_rate: number }[];
+  by_channel: { channel: string; calls: number; mean_probability: number; pay_rate: number }[];
+}
+export interface PropensityRun {
+  run_id: string; created_at: string; created_by: string | null; model: string;
+  settings: Record<string, unknown>; checks: Record<string, number | string>;
+  metrics: { pre: TargetMetrics; post: TargetMetrics; counts: { real_calls: number; patients: number } };
+}
+export interface PropensityScores { available: boolean; reason: string | null; run: PropensityRun; calls: PropensityCall[] }

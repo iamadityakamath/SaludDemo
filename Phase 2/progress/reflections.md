@@ -179,6 +179,25 @@ Real-data numbers come from very few rows, so treat them as directions, not meas
     - **Ask Salud:** a dated balance history, or the charge transactions.
 ---
 
+## 2026-11-30 · Real-call scores in the app (Payment Propensity page) and the team database
+
+**Asked:** show the final model in the app, presentation-ready, real calls only; scores in a new Neon table; show outcomes.
+
+**Built:** `salud-propensity score-real` refits the final models (identical to the notebook: test predictions match to
+1e-16, and the real-call probabilities match the notebook's private `real_eval` predictions exactly), scores the 84 real calls
+(61 pre-call / 50 post-call scorable) and writes `phase2.score_runs` + `phase2.real_call_scores` (migration 011), test branch
+first. The app's `/api/phase2/scores` reads them, and the Payment Propensity page now shows real calls only: model vs rule, pay rate
+by third, calibration by band, the ranked list with reasons and outcomes, per-call points, and a presentation mode.
+
+**Seen on the page that the analysis only hinted at:** after the call, the top band predicts 92% but 63% paid (8 calls), which is the
+unconfirmed payment-plan weight. The page now flags any band off by more than 15 points. Before the call, the top third paid
+84% vs 15% for the bottom third (rule: 79% vs 40%).
+
+**Would do differently:** test helper functions on partial rows from the start. `describe` failed on a row missing one field,
+a bug real data never hit.
+
+---
+
 ## 2026-11-30 · Final analysis: what limits accuracy, the final explainable model, what to collect next
 
 **Asked:** improve accuracy as far as possible, explain why scores are low or high, and say what more data would do; the

@@ -236,6 +236,49 @@ add (section 6).
 
 ---
 
+## 5b · What Salud's real calls say on their own (added 2026-11-30)
+
+**Data:** 58 pre-call calls (56 patients, 50% paid) and 47 post-call calls (36% paid).
+
+**Method:** each feature on its own (AUC with a 95% interval from resampling whole patients), pay rate by group (groups under 5
+calls suppressed), and what the final model loses on the real calls when one input is shuffled. The models were trained on
+synthetic data only. With about 60 tests, 2–3 "clear" results are expected by chance, so only patterns that repeat count.
+
+**Clear on real data** (interval excludes 0.5):
+
+| Signal | Real | Synthetic | Read |
+|---|---|---|---|
+| Any payment history (count, amount, last amount, share paid) | AUC 0.70–0.73 | 0.66–0.69 | **stronger in real** |
+| Days since last payment | 0.28 (pays less the longer) | 0.32 | same |
+| Paid in the last 35 days / never paid | 87% / 34% pay | 86% / 44% | same |
+| Outbound campaign call | 0.31; **18% pay vs 63% when the patient called in** | 0.44 | **stronger in real** |
+| Never paid: patient called in vs not | 0.67 | 0.54 | stronger in real |
+| Never paid: older debt | 0.29 (older → less) | 0.46 | same direction, stronger in real |
+| Never paid: more accounts | 0.31 (more → less) | 0.47 | same direction, stronger in real |
+
+**Not distinguishable from no effect on real data** (intervals include 0.5):
+- **Call outcomes:**
+  - reached an agent: 43% vs 24% (synthetic 50% vs 33%);
+  - promised to pay: 50% vs 31% (synthetic 59% vs 40%);
+  - **payment plan: 60% vs 33%, on only 5 calls** (synthetic 93% vs 42%).
+  - The gaps for agent and promise match the simulation. The plan's gap is much smaller, but 5 calls can't settle it.
+- **Insurance payments, adjustments, balances, discharge date, talk time, sentiment, QA:** AUC 0.45–0.60.
+
+**What the final model uses on the real calls** (AUC lost when one input is shuffled):
+- **Pre-call:** payment recency 0.127 (clear) and call channel 0.092 (clear). Debt age 0.042 and every other input are within noise.
+- **Post-call:** payment recency 0.126 (clear). Debt age 0.031, payment plan 0.027 and the rest are within noise.
+
+**What this means:**
+- **On Salud's own calls, two things predict payment:**
+  - whether and how recently the patient paid;
+  - whether the patient called in or was reached by a campaign.
+- **Among never-paid patients**, an older debt and more accounts point to lower payment.
+- **Nothing else is visible at this size.** That includes the call outcome, where the simulation gives the payment plan +77 points.
+  Treat the post-call model's call-outcome weights as unconfirmed.
+- **One input to watch:** within patients who paid before (17 calls), a larger last payment goes with *more* payment (0.73, interval
+  0.50–0.93). That's the opposite of the model's −20 points for payments over about $1,000. It isn't clear yet, but it's worth checking
+  first when more real data arrives.
+
 ## 6 · What Salud should do next
 
 ### 6.1 Use now

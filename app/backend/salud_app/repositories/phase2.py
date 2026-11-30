@@ -10,8 +10,11 @@ import json
 
 import pandas as pd
 
+import psycopg
+
+from .. import db
 from ..config import get_settings
-from ..schemas import Phase2Summary
+from ..schemas import Phase2Summary, PropensityScores
 
 _cache: dict = {"mtime": None, "summary": None}
 
@@ -47,3 +50,23 @@ def summary() -> Phase2Summary:
                         feature_sets=sets)
     _cache.update(mtime=mtime, summary=out)
     return out
+
+
+def propensity_scores() -> PropensityScores:
+    """The current scoring run of the final models on Salud's real calls (written by `salud-propensity score-real`)."""
+    try:
+        runs = db.fetch_all("SELECT run_id, created_at, created_by, model, settings, checks, metrics "
+                            "FROM phase2.score_runs WHERE is_current")
+    except psycopg.errors.UndefinedTable:
+        return PropensityScores(available=False, reason="The propensity tables don't exist yet: run `salud-propensity score-real`.")
+    if not runs:
+        return PropensityScores(available=False, reason="No scoring run yet: run `salud-propensity score-real`.")
+    run = runs[0]
+    calls = db.fetch_all(
+        "SELECT call_id, target, tcn_record_id, call_at, channel, history, scored, not_scored_reason, probability, score, "
+        "tier, points, reasons_down, reasons_up, outcome_known, paid, rule_score FROM phase2.real_call_scores "
+        "WHERE run_id = %s ORDER BY target, probability DESC NULLS LAST, call_at", (run["run_id"],))
+    for c in calls:
+        c["call_at"] = c["call_at"].isoformat() if c["call_at"] else None
+    run["created_at"] = run["created_at"].isoformat()
+    return PropensityScores(available=True, run=run, calls=calls)

@@ -1,4 +1,4 @@
-import type { CallList, CallResult, Health, Phase2Summary, Transcript } from "./types";
+import type { CallList, CallResult, Health, Phase2Summary, PropensityScores, Transcript } from "./types";
 
 // All requests go to /api; the Vite dev server forwards them to the FastAPI backend.
 async function request<T>(path: string, body?: unknown): Promise<T> {
@@ -20,6 +20,7 @@ export const api = {
   run: (id: string, redo: boolean) => request<CallResult>("/analyze/run", { id, redo }),
   upload: (transcripts: string[]) => request<{ ids: string[] }>("/analyze/new", { transcripts }),
   phase2Summary: () => request<Phase2Summary>("/phase2/summary"),
+  propensityScores: () => request<PropensityScores>("/phase2/scores"),
 };
 
 export const LOGO = "/salud-logo.png";   // app/frontend/public/salud-logo.png

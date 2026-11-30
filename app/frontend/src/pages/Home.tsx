@@ -20,7 +20,8 @@ export function Home() {
           </Link>
           <Link to="/phase2" className="home-card">
             <h3>Payment Propensity</h3>
-            <p>Phase 2: the training data, the features that matter and the models that predict who pays within 30 days.</p>
+            <p>Phase 2: each of Salud's real calls scored for the chance of payment within 30 days, the reasons behind
+              each score, and whether the patient paid.</p>
             <span className="go">Open →</span>
           </Link>
         </div>
