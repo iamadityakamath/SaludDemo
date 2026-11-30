@@ -44,6 +44,11 @@ Newest entries go at the top of each section. (Kept up to date with every task; 
 
 ## Modelling
 
+- **kNN on data with many identical rows needs a large k and uniform weights.** With k 15 and distance weights, it scored 0.665 / 0.760 with calibration slope
+  0.17 / 0.33. With k 100–200 and uniform weights, it reached 0.708 / 0.796 with slope about 1. Without scaling, post-call kNN loses 0.08: wide-range day counts
+  swamp the 0/1 call flags in the distance.
+- **Five model families, one answer.** LR, tree, RF, GB and kNN/SVM/MLP all land at about 0.70 / 0.78 on the same test rows, with every
+  paired CI including 0. The choice between them is about calibration, explainability and shipping, not accuracy.
 - **An "oracle" built on hidden traits is a ceiling only if the outcome runs through those traits.** In the Salud-tuned
   world, an observable payment habit drives payment, so ordinary models (0.87) beat the oracle (0.60).
 - **When a simple rule scores 0.84, model families differ by about 0.01.** Most of the signal is payment history. Six features match

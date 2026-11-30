@@ -33,6 +33,8 @@ repeated grouped 5-fold over real patients (58 pre / 47 post); rule baseline rea
 | Random forest (Ibrahim) | post | random forest, depth 8, leaf 5, balanced_subsample, real wt 1 | tiers12 (10) | 0.803 ± 0.007 | 0.747 | 0.783 (0.757–0.807) |
 | Gradient boosting (Ananya) | pre | LightGBM, 4 leaves, 296 trees, real wt 0 | tiers12 (7) | 0.713 ± 0.011 | 0.833 | 0.704 (0.679–0.727) |
 | Gradient boosting (Ananya) | post | LightGBM monotone, 7 leaves, 187 trees, real wt 0 | tiers12 (10) | 0.804 ± 0.008 | 0.742 | 0.785 (0.760–0.809) |
+| Other models (Rudrakshi, finished by Aditya) | pre | kNN k 200 uniform, log + standard scaler, real wt 0 | tiers12 (7) | 0.708 ± 0.007 | 0.830 | 0.700 (0.675–0.723) |
+| Other models (Rudrakshi, finished by Aditya) | post | MLP (32, 16), alpha 0.1, real wt 0 | stable (5) | 0.801 ± 0.008 | 0.748 | 0.781 (0.755–0.805) |
 
 Decision tree: matches logistic regression on CV for both targets; readable depth-3 costs 0.008 pre, 0.025 post;
 real weight 0–5 makes no reliable difference, 20 hurts; post-call does not beat the rule on real calls.
@@ -44,7 +46,13 @@ simple average of the four scores 0.706 pre / 0.783 post, so averaging adds noth
 best (Brier 0.204 / 0.205 pre). RF pre is under-predicted (mean p 0.50 vs 0.57 actual, slope 1.27) because of
 `balanced_subsample` and real weight 5. Process: RF ran `final_model` three times for post and then removed the duplicate
 log rows (rule: once). Real looks were LR 34, RF 33 and GB 42. The real-AUC gaps (LR pre 0.873 vs 0.81–0.84) are inside the fold SD (~0.10).
-Still to come: scorecard (Sharayu) and other models (Rudrakshi).
+Still to come: scorecard (Sharayu).
+
+**Other models (2026-11-30):** no variant beats logistic regression. Best CV per variant: MLP 0.714 / 0.802, SVM 0.711 / 0.786,
+kNN 0.708 / 0.796, naive Bayes 0.690 / 0.774 (slope 0.07–0.25). On the same test rows, paired differences from the other four
+families are −0.004 to +0.002, and every CI includes 0. kNN needs k ≥ 100 with uniform weights (k 15 distance: 0.665 / 0.760, slope 0.17 / 0.33)
+and scaling (post-call raw 0.712 vs log + standard scaler 0.796). Real looks 30. Rudrakshi's notebook (on main since 27 Nov) was not
+finished: it had placeholder real-data candidates and hard-coded finals. It was rebuilt in the decision-tree format and run end to end.
 
 ## Feature importance on the master file (notebook 02, synthetic train, grouped 5-fold; reproducible)
 
