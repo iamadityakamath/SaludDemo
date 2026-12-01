@@ -19,3 +19,19 @@ class Phase2Summary(BaseModel):
     by_part: list[dict] = []                  # rows, patients, usable rows and pay rates per data part
     date_range: dict[str, str | None] = {}
     feature_sets: dict[str, dict[str, list[str]]] = {}
+
+
+class PropensityScores(BaseModel):
+    """Payment propensity for Salud's real calls (phase2 tables): the current scoring run and its calls."""
+    available: bool
+    reason: str | None = None                 # why not available (tables missing, no run yet)
+    run: dict = {}                            # run_id, created_at, model, settings, checks, metrics
+    calls: list[dict] = []                    # one row per real call and target
+
+
+class PropensityStory(BaseModel):
+    """One real call told as a story: the patient's accounts and payments, the call, and its scores before and after."""
+    call: dict                                 # when, channel, disposition, result, actions, talk time, AI summary
+    patient: dict                              # accounts and history totals as of the call day
+    events: list[dict]                         # placements, payments, insurance payments, adjustments (day offsets)
+    scores: dict                               # {"pre": row, "post": row or None} from phase2.real_call_scores

@@ -78,3 +78,41 @@ export interface Phase2Summary {
   date_range: { first_call?: string | null; last_call?: string | null };
   feature_sets: Record<string, Record<string, string[]>>;
 }
+
+/** Payment propensity: the final models' scores for Salud's real calls (GET /api/phase2/scores). */
+export type Target = "pre" | "post";
+export interface Reason { reason: string; text: string; points: number }
+export interface PropensityCall {
+  call_id: string; target: Target; tcn_record_id: string | null; call_at: string | null; channel: string | null;
+  history: string; scored: boolean; not_scored_reason: string | null; probability: number | null; score: number | null;
+  tier: string | null; points: Record<string, { points: number; text: string }> | null; reasons_down: Reason[] | null; reasons_up: Reason[] | null;
+  outcome_known: boolean; paid: boolean | null; rule_score: number;
+}
+export interface AucCI { auc: number; low: number; high: number }
+export interface TargetMetrics {
+  scored: number; not_scored: number; with_outcome: number; pay_rate: number; mean_probability: number;
+  model_auc: AucCI; rule_auc: AucCI; fair_real_auc_notebook: number; synthetic_test_auc: number; synthetic_test_ci: [number, number];
+  by_third: { group: string; calls: number; model_pay_rate: number; rule_pay_rate: number }[];
+  by_tier: { tier: string; calls: number; mean_probability: number; pay_rate: number }[];
+  by_channel: { channel: string; calls: number; mean_probability: number; pay_rate: number }[];
+}
+export interface PropensityRun {
+  run_id: string; created_at: string; created_by: string | null; model: string;
+  settings: Record<string, unknown>; checks: Record<string, number | string>;
+  metrics: { pre: TargetMetrics; post: TargetMetrics; counts: { real_calls: number; patients: number } };
+}
+export interface PropensityScores { available: boolean; reason: string | null; run: PropensityRun; calls: PropensityCall[] }
+
+/** One real call as a story (GET /api/phase2/story?call_id=…). Day offsets are calendar days from the call day. */
+export interface StoryEvent { day: number; date: string | null; kind: "placement" | "patient_payment" | "insurance_payment" | "adjustment"; label: string; amount: number }
+export interface PropensityStory {
+  call: { at: string | null; channel: string | null; contact_type: string | null; disposition: string | null; result: string | null;
+    actions: string[]; paid_on_call: number | null; talk_seconds: number | null; asked_fa: string | null; transferred_to: string | null;
+    ai_summary: string | null; ai_outcome: string | null };
+  patient: { accounts: number; hospital_accounts: number; physician_accounts: number; balance_placed: number;
+    first_placed_days: number | null; newest_placed_days: number | null; payments_before: number; paid_before: number;
+    payments_90d: number; last_payment_days: number | null; insurance_payments_before: number; adjustments_before: number;
+    first_payment_after_day: number | null };
+  events: StoryEvent[];
+  scores: { pre: PropensityCall | null; post: PropensityCall | null };
+}
