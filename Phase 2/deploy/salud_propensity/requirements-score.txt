@@ -1,0 +1,5 @@
+# Scoring only: python score.py ...
+numpy>=1.26
+pandas>=2.2
+openpyxl>=3.1
+onnxruntime>=1.18

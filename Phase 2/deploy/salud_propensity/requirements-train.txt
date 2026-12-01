@@ -1,0 +1,6 @@
+# Retraining: python train.py ... (includes scoring)
+-r requirements-score.txt
+scikit-learn>=1.5
+lightgbm>=4.3
+onnx>=1.16
+onnxmltools>=1.12

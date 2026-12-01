@@ -179,6 +179,28 @@ Real-data numbers come from very few rows, so treat them as directions, not meas
     - **Ask Salud:** a dated balance history, or the charge transactions.
 ---
 
+## 2026-11-30 · Deployment package for Salud (ONNX, SQL, score/train scripts, guide)
+
+**Asked:** a complete guide for Salud to turn their SQL tables into an xlsx and score it, with the models as ONNX packages
+that run directly, and a way to train and run the models on their data.
+
+**Built** (`Phase 2/deploy/salud_propensity/`): ONNX models with the never-paid handling inside the graph; exact points tables
+(ONNX can't give per-input points); T-SQL extract (calls / work-list modes, CRM option codes) + PostgreSQL reference;
+`make_workbook.py`, `score.py` (onnxruntime only), `train.py` (grouped CV + newest-20% time check vs current models and the
+rule; refuses under 1,000 patients); README guide; `salud-propensity export-onnx` rebuilds and re-checks it all.
+
+**Checked:**
+- the models match the notebook to 1e-16, ONNX matches LightGBM to 1.3e-7, and the points tables to 1e-15;
+- the PostgreSQL extract reproduces every training input on all 84 package calls;
+- the T-SQL's logic does too, via sqlglot on CRM-coded copies of the tables (Neon test branch);
+- the whole chain SQL → xlsx → score.py reproduces the app's scores;
+- score.py runs in a fresh environment without scikit-learn or LightGBM;
+- train.py on the training data rebuilds the shipped models bit for bit.
+
+**Open:** the T-SQL has not run on SQL Server itself. The guide gives Salud reference totals on the 84 calls for a one-time check.
+
+---
+
 ## 2026-11-30 · Real-call scores in the app (Payment Propensity page) and the team database
 
 **Asked:** show the final model in the app, presentation-ready, real calls only; scores in a new Neon table; show outcomes.

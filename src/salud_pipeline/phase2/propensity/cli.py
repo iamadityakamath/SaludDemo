@@ -12,6 +12,8 @@
                                            #   (SENDS the redacted transcripts to the LLM provider; cached)
     salud-propensity score-real [--test]   # final models -> scores for the real calls in phase2.* (team DB, or the
                                            #   'tests' branch with --test); --dry-run writes nothing
+    salud-propensity export-onnx           # the Salud deployment package: final models as ONNX + scorecards, checked
+                                           #   -> Phase 2/deploy/salud_propensity/models/
 
 Real data is read from the Neon schema `final`; synthetic from the world folder in paths.PHASE2_WORLDS
 (default "salud": Phase 2/data/synthetic_world_salud). Sentiment runs locally (nothing leaves the machine).
@@ -176,6 +178,16 @@ def cmd_score_real(args) -> None:
     print(f"Migration 011: {'applied' if out['migration_applied'] else 'already applied'}; written {out['rows']}; run {run['run_id']} is current.")
 
 
+def cmd_export_onnx(args) -> None:
+    from .export_onnx import DEPLOY, export
+
+    m = export()
+    for t, c in m["checks"].items():
+        if t != "data_fingerprint":
+            print(f"{t}-call: " + ", ".join(f"{k} {v:.1e}" if isinstance(v, float) else f"{k} {v}" for k, v in c.items()))
+    print(f"Wrote {DEPLOY / 'models'} (manifest, ONNX, scorecards), templates/ and examples/.")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="salud-propensity", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -194,10 +206,11 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("score-real", help="score Salud's real calls with the final models and save them to phase2.* tables")
     r.add_argument("--test", action="store_true", help="write to the Neon 'tests' branch (DATABASE_URL_TEST)")
     r.add_argument("--dry-run", action="store_true", help="fit, check and summarise; write nothing")
+    sub.add_parser("export-onnx", help="build the Salud deployment package (ONNX models + scorecards), with parity checks")
     args = ap.parse_args(argv)
     try:
         {"build": cmd_build, "sentiment": cmd_sentiment, "qa": cmd_qa, "master": cmd_master, "verify": cmd_verify,
-         "score-real": cmd_score_real}[args.cmd](args)
+         "score-real": cmd_score_real, "export-onnx": cmd_export_onnx}[args.cmd](args)
     except RuntimeError as e:
         sys.exit(f"Error: {e}")
     return 0
