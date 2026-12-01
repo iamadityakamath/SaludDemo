@@ -96,10 +96,18 @@ export interface TargetMetrics {
   by_tier: { tier: string; calls: number; mean_probability: number; pay_rate: number }[];
   by_channel: { channel: string; calls: number; mean_probability: number; pay_rate: number }[];
 }
+export interface ModelSummary {
+  model: string; name: string; owner: string; description: string; trained_with_real_calls: boolean; real_data_weight?: number;
+  fair_real_auc: number; fair_real_auc_fold_sd?: number; synthetic_test_auc: number; synthetic_test_ci?: [number, number];
+  test_brier?: number; test_calib_slope?: number; real_auc_all_calls: AucCI; real_brier_all_calls?: number;
+  mean_probability?: number; pay_rate?: number; top_third_pay_rate?: number; bottom_third_pay_rate?: number;
+  explains_scores?: boolean; calls?: number; calls_with_outcome?: number;
+}
 export interface PropensityRun {
   run_id: string; created_at: string; created_by: string | null; model: string;
   settings: Record<string, unknown>; checks: Record<string, number | string>;
-  metrics: { pre: TargetMetrics; post: TargetMetrics; counts: { real_calls: number; patients: number } };
+  metrics: { pre: TargetMetrics; post: TargetMetrics; counts: { real_calls: number; patients: number };
+    models?: { pre: ModelSummary[]; post: ModelSummary[] } };
 }
 export interface PropensityScores { available: boolean; reason: string | null; run: PropensityRun; calls: PropensityCall[] }
 
@@ -115,4 +123,5 @@ export interface PropensityStory {
     first_payment_after_day: number | null };
   events: StoryEvent[];
   scores: { pre: PropensityCall | null; post: PropensityCall | null };
+  model_scores: { target: Target; model: string; probability: number; tier: string }[];
 }

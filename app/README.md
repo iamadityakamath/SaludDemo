@@ -10,7 +10,11 @@ One app for both phases:
   summary), how the call changed the score (points, step by step) and whether they paid; example buttons pick telling cases.
   **All calls** lists every scored call (before the call and after it): the chance of a patient payment within 30 days, the
   score band, the reasons behind the score (points per input) and whether the patient paid. Summary tiles compare the model with the rule "paid before, most recent first"; a presentation
-  mode hides call dates and IDs. The scores come from the `phase2` tables in the team database (below).
+  mode hides call dates and IDs. **Compare models** puts the final model and the five team models side by side: accuracy on
+  the real calls (each notebook's fair check, where no call is scored by a model trained on it), on unseen simulated
+  patients, and pay rates by third; models trained with the real calls are flagged. Each patient story ends with every
+  model's score for that call. The scores come from the `phase2` tables in the team database (below; migrations 011–012,
+  written by `salud-propensity score-real`).
 
 The app is self-contained: it doesn't import the research code in `src/`. The Phase 1 logic (Groq review prompt,
 sentiment model and scoring, database writes) was ported from it and checked to give identical results (see below).

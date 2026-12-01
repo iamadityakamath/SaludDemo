@@ -149,4 +149,11 @@ def call_story(call_id: str) -> PropensityStory | None:
     call = {k: (float(v) if k in ("paid_on_call", "talk_seconds") and v is not None else v) for k, v in c.items() if k != "guarantor"}
     call["at"] = _iso(c["at"])
     call["actions"] = [a.strip() for a in (c["actions"] or "").split(";") if a.strip()]
-    return PropensityStory(call=call, patient=patient, events=events, scores={"pre": by_target.get("pre"), "post": by_target.get("post")})
+    try:   # every model's score for this call (Compare models); absent before migration 012
+        models = db.fetch_all(
+            "SELECT m.target, m.model, m.probability, m.tier FROM phase2.real_call_model_scores m "
+            "JOIN phase2.score_runs r ON r.run_id = m.run_id AND r.is_current WHERE m.call_id = %s ORDER BY m.target, m.model", (call_id,))
+    except psycopg.errors.UndefinedTable:
+        models = []
+    return PropensityStory(call=call, patient=patient, events=events, scores={"pre": by_target.get("pre"), "post": by_target.get("post")},
+                           model_scores=models)

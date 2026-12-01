@@ -176,7 +176,7 @@ def cmd_score_real(args) -> None:
         url = database_url(direct=True)
         print("Target: team database")
     out = write(url, run, created_by=os.environ.get("SALUD_APP_USER") or os.environ.get("USER"))
-    print(f"Migration 011: {'applied' if out['migration_applied'] else 'already applied'}; written {out['rows']}; run {run['run_id']} is current.")
+    print(f"Migrations applied: {', '.join(out['migrations_applied']) or 'none (up to date)'}; written {out['rows']} + {out['model_rows']} model scores; run {run['run_id']} is current.")
 
 
 def cmd_export_onnx(args) -> None:

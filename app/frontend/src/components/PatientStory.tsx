@@ -83,6 +83,11 @@ function Story({ d, name, present }: { d: PropensityStory; name: string; present
       <Step n={6} title="What actually happened">
         <Outcome d={d} name={name} />
       </Step>
+
+      {d.model_scores.length > 0 && (
+        <Step n={7} title="What every model said">
+          <AllModels rows={d.model_scores} />
+        </Step>)}
     </div>
   );
 }
@@ -218,4 +223,40 @@ function pickFeatured(pre: PropensityCall[], post: Map<string, PropensityCall>) 
   add(pre.filter((c) => c.paid === false).sort(byDesc((c) => c.probability ?? 0))[0], "High score, didn't pay");
   add([...pre].filter((c) => post.has(c.call_id)).sort((a, b) => jump(a) - jump(b))[0], "The call lowered the score");
   return out;
+}
+
+const MODEL_NAMES: Record<string, string> = {
+  final: "Final model", logistic_regression: "Logistic regression", decision_tree: "Decision tree",
+  random_forest: "Random forest", gradient_boosting: "Gradient boosting", other_models: "kNN / neural network",
+};
+const REAL_TRAINED = new Set(["pre:logistic_regression", "pre:random_forest", "post:random_forest"]);
+
+/** This call's chance of paying under each model, before and after the call. */
+function AllModels({ rows }: { rows: PropensityStory["model_scores"] }) {
+  const order = Object.keys(MODEL_NAMES);
+  const get = (t: string, m: string) => rows.find((r) => r.target === t && r.model === m);
+  const hasPost = rows.some((r) => r.target === "post");
+  const pre = rows.filter((r) => r.target === "pre").map((r) => r.probability);
+  const spread = pre.length ? Math.max(...pre) - Math.min(...pre) : 0;
+  return (
+    <>
+      <p className="ps-sum">The same call scored by the final model and the five models the team built.
+        {pre.length > 1 && (spread < 0.15 ? " They broadly agree on this patient." : ` They disagree by up to ${Math.round(spread * 100)} points before the call.`)}</p>
+      <table className="table cm-mini">
+        <thead><tr><th>Model</th><th className="r">Before the call</th>{hasPost && <th className="r">After the call</th>}</tr></thead>
+        <tbody>
+          {order.filter((m) => get("pre", m) || get("post", m)).map((m) => (
+            <tr key={m} className={m === "final" ? "cm-final" : ""}>
+              <td>{MODEL_NAMES[m]}</td>
+              {(hasPost ? ["pre", "post"] : ["pre"]).map((t) => {
+                const r = get(t, m);
+                return <td key={t} className="r">{r ? <><span className="cm-bar"><span style={{ width: `${r.probability * 100}%` }} /></span>
+                  {pct(r.probability)} <span className="cm-tier">{r.tier}</span>{REAL_TRAINED.has(`${t}:${m}`) && <sup title="Trained with these real calls">*</sup>}</> : "—"}</td>;
+              })}
+            </tr>))}
+        </tbody>
+      </table>
+      <p className="reason"><sup>*</sup> trained with Salud's real calls, including this one. Only the final model explains its score (steps 3 and 5).</p>
+    </>
+  );
 }

@@ -23,7 +23,13 @@ import pandas as pd
 
 from ...paths import REPO_ROOT
 
-MIGRATION = REPO_ROOT / "db" / "migrations" / "011_phase2_real_scores.sql"
+MIGRATIONS = [REPO_ROOT / "db" / "migrations" / n for n in ("011_phase2_real_scores.sql", "012_phase2_model_scores.sql")]
+TEAM_DIRS = [REPO_ROOT / "Phase 2" / "deploy" / "salud_propensity" / "models" / "team",
+             REPO_ROOT / "Phase 2" / "reports" / "models_private" / "team"]          # public, then private (gitignored)
+FAMILIES = {"final": ("Final model", "Monotone additive LightGBM (final analysis)", "team"),
+            "logistic_regression": ("Logistic regression", "", "Avni"), "decision_tree": ("Decision tree", "", "Aditya"),
+            "random_forest": ("Random forest", "", "Ibrahim"), "gradient_boosting": ("Gradient boosting", "", "Ananya"),
+            "other_models": ("kNN / neural network", "", "Rudrakshi")}
 NOTEBOOK_DIR = REPO_ROOT / "Phase 2" / "notebooks" / "final_model"
 FINGERPRINT = "acd75c39fe5bfa98"
 SEED = 42
@@ -258,18 +264,79 @@ def score_real(master_path: Path | None = None) -> dict:
     settings = {"features": FEATURES, "hyperparameters": GAM_BEST, "monotone_up": sorted(UP), "monotone_down": ["days_since_last_payment"],
                 "points": "score = 500 + 20/ln2 x log-odds contributions; 20 points double the odds", "real_weight": 0,
                 "trained_on": "synthetic train split only", "tiers": {t: lo for lo, t in TIERS}}
+    model_rows, metrics["models"] = score_all_models(m, out_rows)
     run_id = datetime.now(timezone.utc).strftime("final-%Y%m%dT%H%M%SZ")
     return {"run_id": run_id, "model": "Monotone additive LightGBM (final analysis)", "settings": settings, "checks": checks,
-            "metrics": metrics, "rows": out_rows}
+            "metrics": metrics, "rows": out_rows, "model_rows": model_rows}
 
 
-def apply_migration(conn) -> bool:
+def apply_migration(conn) -> list[str]:
+    """Apply this feature's migrations (011, 012) if missing; never another pending migration."""
     conn.execute("CREATE TABLE IF NOT EXISTS public.schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
-    if conn.execute("SELECT 1 FROM public.schema_migrations WHERE name = %s", (MIGRATION.name,)).fetchone():
-        return False
-    conn.execute(MIGRATION.read_text())
-    conn.execute("INSERT INTO public.schema_migrations (name) VALUES (%s)", (MIGRATION.name,))
-    return True
+    applied = []
+    for mig in MIGRATIONS:
+        if conn.execute("SELECT 1 FROM public.schema_migrations WHERE name = %s", (mig.name,)).fetchone():
+            continue
+        conn.execute(mig.read_text())
+        conn.execute("INSERT INTO public.schema_migrations (name) VALUES (%s)", (mig.name,))
+        applied.append(mig.name)
+    return applied
+
+
+def score_all_models(m: pd.DataFrame, final_rows: list[dict]) -> tuple[list[dict], dict]:
+    """Score the real calls with every model: the final models (their scores from final_rows) and each team family's ONNX
+    model found in TEAM_DIRS. Returns per-call rows and a per-model summary per target. The summary's fair real AUC comes
+    from each notebook's own `real_eval` (no real call scored by a model trained on it); the AUC over all calls here is
+    in-sample for models trained with real calls (flagged)."""
+    import onnxruntime as ort
+    real = m[m.data_type == "real"].set_index("call_id")
+    out_rows, summary = [], {"pre": [], "post": []}
+    nb_dir = REPO_ROOT / "Phase 2" / "notebooks"
+    entries = {}
+    for d in TEAM_DIRS:
+        if (d / "manifest_team.json").exists():
+            for e in json.loads((d / "manifest_team.json").read_text())["models"]:
+                entries[(e["family"], e["target"])] = (d, e)
+    for t in ("pre", "post"):
+        fr = {r["call_id"]: r for r in final_rows if r["target"] == t and r["scored"]}
+        ids = list(fr)                                        # the same calls for every model
+        X = real.loc[ids]
+        known = [i for i in ids if fr[i]["paid"] is not None]
+        y = np.array([int(fr[i]["paid"]) for i in known])
+        g = real.loc[known, "guarantor_id"].to_numpy()
+        rule = rule_scores(real.loc[known]).to_numpy()
+        models = [("final", None, {"model": FAMILIES["final"][1], "real_data_weight": 0})] + \
+                 [(f, *entries[(f, t)]) for f in FAMILIES if f != "final" and (f, t) in entries]
+        for fam, folder, e in models:
+            if fam == "final":
+                p = np.array([fr[i]["probability"] for i in ids])
+                res = pd.read_csv(NOTEBOOK_DIR / "results.csv")
+            else:
+                sess = ort.InferenceSession(str(folder / e["onnx"]), providers=["CPUExecutionProvider"])
+                feats = e["inputs"]
+                Xm = X[feats].apply(pd.to_numeric, errors="coerce").to_numpy(np.float32)
+                p = sess.run(["probability"], {"inputs": Xm})[0].astype(float)
+                res = pd.read_csv(nb_dir / fam / "results.csv")
+            fin = res[res.variant.astype(str).str.startswith("FINAL") & (res.target == t)].iloc[0]
+            pk = pd.Series(p, index=ids).loc[known].to_numpy()
+            thirds = pd.qcut(pd.Series(pk).rank(method="first"), 3, labels=["bottom", "middle", "top"]).to_numpy()
+            for i, v in zip(ids, p):
+                out_rows.append({"call_id": i, "target": t, "model": fam, "probability": float(v), "tier": tier(float(v))})
+            name, _, owner = FAMILIES[fam]
+            summary[t].append({
+                "model": fam, "name": name, "owner": owner, "description": e["model"],
+                "trained_with_real_calls": bool(e.get("real_data_weight", 0) > 0), "real_data_weight": e.get("real_data_weight", 0),
+                "fair_real_auc": float(fin.real_auc), "fair_real_auc_fold_sd": float(fin.real_auc_folds_sd),
+                "synthetic_test_auc": float(fin.test_auc), "synthetic_test_ci": [float(fin.test_auc_lo), float(fin.test_auc_hi)],
+                "test_brier": float(fin.test_brier), "test_calib_slope": float(fin.test_calib_slope),
+                "real_auc_all_calls": boot_auc(y, pk, g), "real_brier_all_calls": float(np.mean((pk - y) ** 2)),
+                "mean_probability": float(pk.mean()), "pay_rate": float(y.mean()),
+                "top_third_pay_rate": float(y[thirds == "top"].mean()), "bottom_third_pay_rate": float(y[thirds == "bottom"].mean()),
+                "explains_scores": fam == "final", "calls": len(ids), "calls_with_outcome": len(known)})
+        summary[t].append({"model": "rule", "name": "Rule: paid before, most recent first", "owner": "", "description": "No model",
+                           "trained_with_real_calls": False, "fair_real_auc": float(fin.real_rule_auc),
+                           "synthetic_test_auc": float(fin.test_rule_auc), "real_auc_all_calls": boot_auc(y, rule, g)})
+    return out_rows, summary
 
 
 def write(url: str, run: dict, created_by: str | None = None) -> dict:
@@ -290,9 +357,14 @@ def write(url: str, run: dict, created_by: str | None = None) -> dict:
                 f"INSERT INTO phase2.real_call_scores ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))})",
                 [[run["run_id"]] + [Jsonb(r[c]) if c in ("points", "reasons_down", "reasons_up") and r[c] is not None else r[c]
                                     for c in cols[1:]] for r in run["rows"]])
+        with conn.cursor() as cur:
+            cur.executemany("INSERT INTO phase2.real_call_model_scores (run_id, call_id, target, model, probability, tier) "
+                            "VALUES (%s, %s, %s, %s, %s, %s)",
+                            [(run["run_id"], r["call_id"], r["target"], r["model"], r["probability"], r["tier"]) for r in run["model_rows"]])
         n = conn.execute("SELECT target, count(*), count(*) FILTER (WHERE scored) FROM phase2.real_call_scores "
                          "WHERE run_id = %s GROUP BY 1 ORDER BY 1", (run["run_id"],)).fetchall()
-    return {"migration_applied": applied, "rows": {t: {"calls": c, "scored": s} for t, c, s in n}}
+    return {"migrations_applied": applied, "rows": {t: {"calls": c, "scored": s} for t, c, s in n},
+            "model_rows": len(run["model_rows"])}
 
 
 def summary_text(run: dict) -> str:
@@ -304,4 +376,9 @@ def summary_text(run: dict) -> str:
                      f"(pay rate {x['pay_rate']:.2f}). Model AUC {x['model_auc']['auc']:.3f} ({x['model_auc']['low']:.2f}-{x['model_auc']['high']:.2f}) "
                      f"vs rule {x['rule_auc']['auc']:.3f} ({x['rule_auc']['low']:.2f}-{x['rule_auc']['high']:.2f}); "
                      f"top third pays {x['by_third'][0]['model_pay_rate']:.0%}, bottom third {x['by_third'][2]['model_pay_rate']:.0%}")
+    for t in ("pre", "post"):
+        for s in run["metrics"]["models"][t]:
+            flag = " (trained with these calls: all-calls AUC is in-sample)" if s.get("trained_with_real_calls") else ""
+            lines.append(f"  {t} {s['name']:38s} fair real AUC {s['fair_real_auc']:.3f} · all calls {s['real_auc_all_calls']['auc']:.3f} · "
+                         f"synthetic test {s['synthetic_test_auc']:.3f}{flag}")
     return "\n".join(lines)
