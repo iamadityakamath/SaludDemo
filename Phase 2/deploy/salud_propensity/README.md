@@ -199,7 +199,7 @@ knows the call channel.
 
 | Family | Model | Before the call: model (test AUC) | After the call: model (test AUC) | Where |
 |---|---|---|---|---|
-| Logistic regression | L2 logistic regression | on splines, all 21 history inputs (0.700) | 10 inputs (0.779) | before: **private**; after: `models/team/` |
+| Logistic regression | L2 logistic regression | on splines, 21 history inputs (0.700) | 10 inputs (0.779) | before: **private**; after: `models/team/` |
 | Decision tree | one decision tree | depth 5 + isotonic calibration (0.701) | depth 8 (0.782) | `models/team/` |
 | Random forest | extra trees / random forest, 300 trees | 7 inputs (0.702) | 10 inputs (0.783) | **private** |
 | Gradient boosting | LightGBM | 7 inputs (0.704) | monotone, 10 inputs (0.785) | `models/team/` |
@@ -215,16 +215,19 @@ Score with one of them:
 .venv/bin/python score.py --input inputs.xlsx --output rf_scores.xlsx --model random_forest --team-models path/to/private/team
 ```
 
-Each model reads only the inputs its `manifest_team.json` entry lists. These are a subset of the input workbook's columns,
-except Logistic regression before the call: it needs 14 more history columns (account counts, balances, amounts paid,
-insurance payments and adjustments; `score.py` names them). The SQL doesn't produce those yet.
+Each model reads only the inputs its `manifest_team.json` entry lists. Logistic regression before the call also uses 14
+extra history columns (account counts, balances, amounts paid, insurance payments and adjustments). Both SQL files produce
+them, `make_workbook.py` keeps them in the sheets, and the data dictionary defines them. They were checked like the other
+inputs: 0 differences on the 84 package calls.
 
 **How they were checked** (`manifest_team.json`, per model):
 - Each was refitted exactly as its teammate's notebook did, and its synthetic-test predictions were compared with the
-  notebook's. Logistic regression, the decision trees and the neural network are identical.
-- Gradient boosting is within 2.4 × 10⁻⁶: its settings were logged rounded to 6 decimals.
-- The random forests are within 0.011, with the same AUC to 0.0002. The notebook's exact run can't be rebuilt from its
-  files, and every other setting is much further off.
+  notebook's. Logistic regression, the decision trees, gradient boosting, kNN and the neural network are identical (up to
+  1 × 10⁻¹⁶). Gradient boosting's settings were logged rounded to 6 decimals; the full values were recovered from the
+  notebook's seeded search.
+- The random forests are within 0.011, with the same test AUC to 0.0002. The notebook's exact run can't be rebuilt from its
+  files, most likely because it ran on an earlier copy of the training file. The logged settings reproduce it far better
+  than any other, so these are the shipped versions, with their own measured accuracy.
 - ONNX matches each fitted model to about 1 × 10⁻⁷, except kNN. For 35% of patients, the 200th and 201st nearest
   neighbours are exactly as far apart, so which neighbours count is not uniquely defined. ONNX picks different but equally
   valid ones, which moves 26% of the probabilities by up to 0.04. The ranking holds: AUC 0.699 against 0.700.

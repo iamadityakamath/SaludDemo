@@ -179,6 +179,24 @@ Real-data numbers come from very few rows, so treat them as directions, not meas
     - **Ask Salud:** a dated balance history, or the charge transactions.
 ---
 
+## 2026-11-30 · Final fixes to the Salud package
+
+- **Gradient boosting is now bit-exact.** The full-precision settings were regenerated from Ananya's seeded search (draws 9
+  and 6 reproduce every logged value).
+- **The SQL produces all 21 history inputs**, both versions, with 0 differences on the 84 package calls (30 columns).
+  `make_workbook.py` keeps them, so the 21-input logistic regression scores end to end (SQL → workbook → score.py matches the
+  fitted model on 61 real calls).
+- **Ibrahim's forests can't be made exact.** His shared code matches, and his notebook never alters the data. The cause is most
+  likely an earlier copy of the training file, which the fingerprint (IDs, split, labels) doesn't cover. Shipped as the
+  documented refit (same test AUC).
+- **The kNN distance ties are a property of the model** (35% of patients tie at k = 200). Left as is, documented.
+- **Still open:** the T-SQL hasn't run on SQL Server itself. Its logic is verified via sqlglot on CRM-coded tables, and the guide
+  gives the one-time check.
+
+**Lesson:** fingerprint the model inputs too, not only the IDs, split and labels; then an outdated training file is caught.
+
+---
+
 ## 2026-11-30 · The five team families' final models as ONNX
 
 **Done:** `salud-propensity export-onnx --team` refits each family's final model exactly as its notebook did and converts it

@@ -13,8 +13,9 @@
 
    Output columns: patient_id, call_id, as_of, n_payments_90d, days_since_last_payment (NULL = never paid),
    n_payments_365d, paid_share_so_far, last_payment_amount, days_since_first_placement, days_since_last_placement,
-   channel, action_payment_plan, promised_to_pay, spoke_with_agent, payment_taken_on_call, has_account_data,
-   outcome_known, paid_30d, paid_after_call_30d.
+   channel, action_payment_plan, promised_to_pay, spoke_with_agent, the 14 extra history inputs some team models use
+   (n_accounts … amount_adjustments_365d), payment_taken_on_call, has_account_data, outcome_known, paid_30d,
+   paid_after_call_30d.
    Sheets (README, step 2): pre_call = has_account_data = 1; post_call = also payment_taken_on_call = 0;
    training = also outcome_known = 1, with the outcome column.
    ===================================================================================================================== */
@@ -33,6 +34,10 @@ DECLARE @DISP_CSR         int = 100000005;   -- salud_CallDisposition    = Spoke
 DECLARE @RES_PROMISED     int = 785570003;   -- salud_CollectionResult   = Promised to Pay
 DECLARE @ACT_SETUP_PLAN   varchar(12) = '785570006';  -- salud_ActionsTaken (multi-select) = Set Up Payment Plan
 DECLARE @ACT_UPDATE_PLAN  varchar(12) = '785570015';  --                                   = Update Payment Plan
+DECLARE @PAY_INSURANCE    int = 785570001;   -- salud_gphpvreceipts.salud_PaymentType        = Insurance Payment
+DECLARE @TXN_ADJUSTMENT   int = 785570001;   -- salud_gphpvreceipts.salud_TXNType            = Adjustment
+DECLARE @HB_HOSPITAL      int = 785570000;   -- salud_gphpvaccounts.salud_HBPB               = Hospital Account
+DECLARE @HB_PHYSICIAN     int = 785570001;   --                                              = Physician Account
 
 ;WITH
 points AS (                                                    -- who is scored, and as of when
@@ -60,7 +65,10 @@ pay AS (                                                       -- patient paymen
 ),
 placed AS (                                                    -- accounts placed on or before the as-of day
     SELECT p.point_id, MIN(a.salud_PlacementDate) AS first_placed, MAX(a.salud_PlacementDate) AS last_placed,
-           SUM(a.salud_PlacementPatientBalance) AS balance_placed
+           SUM(a.salud_PlacementPatientBalance) AS balance_placed, COUNT(*) AS n_accounts,
+           SUM(CASE WHEN a.salud_HBPB = @HB_HOSPITAL THEN 1 ELSE 0 END)  AS n_hospital_accounts,
+           SUM(CASE WHEN a.salud_HBPB = @HB_PHYSICIAN THEN 1 ELSE 0 END) AS n_physician_accounts,
+           MAX(CASE WHEN a.salud_DischargeDate <= p.as_of THEN a.salud_DischargeDate END) AS last_discharge
     FROM points p JOIN salud_gphpvaccounts a
       ON a.salud_GuarantorId = p.patient_id AND CAST(a.salud_PlacementDate AS date) <= p.d0
     GROUP BY p.point_id
@@ -69,6 +77,10 @@ hist AS (                                                      -- patient paymen
     SELECT p.point_id, p.patient_id, p.d0,
            SUM(CASE WHEN y.pay_day >= DATEADD(day, -90, p.d0) THEN 1 ELSE 0 END)  AS n_payments_90d,
            SUM(CASE WHEN y.pay_day >= DATEADD(day, -365, p.d0) THEN 1 ELSE 0 END) AS n_payments_365d,
+           COUNT(*) AS n_payments_ever,
+           SUM(CASE WHEN y.pay_day >= DATEADD(day, -90, p.d0) THEN y.amount ELSE 0 END)  AS amount_paid_90d,
+           SUM(CASE WHEN y.pay_day >= DATEADD(day, -365, p.d0) THEN y.amount ELSE 0 END) AS amount_paid_365d,
+           SUM(y.amount) AS amount_paid_ever,
            MAX(y.pay_day) AS last_pay_day
     FROM points p JOIN pay y ON y.patient_id = p.patient_id AND y.pay_day < p.d0
     GROUP BY p.point_id, p.patient_id, p.d0
@@ -80,6 +92,17 @@ hist2 AS (
              WHERE y.patient_id = h.patient_id AND y.pay_day < h.d0
                AND y.pay_day >= CAST(pl.first_placed AS date)) AS paid_since_placement
     FROM hist h
+),
+ins AS (                                                       -- insurance payments and adjustments, 365 days before
+    SELECT p.point_id,
+           SUM(CASE WHEN r.salud_TXNType = @TXN_PAYMENT AND r.salud_PaymentType = @PAY_INSURANCE THEN 1 ELSE 0 END)        AS n_insurance_payments_365d,
+           SUM(CASE WHEN r.salud_TXNType = @TXN_PAYMENT AND r.salud_PaymentType = @PAY_INSURANCE THEN r.salud_Amount ELSE 0 END) AS amount_insurance_365d,
+           SUM(CASE WHEN r.salud_TXNType = @TXN_ADJUSTMENT THEN 1 ELSE 0 END)                                              AS n_adjustments_365d,
+           SUM(CASE WHEN r.salud_TXNType = @TXN_ADJUSTMENT THEN ABS(r.salud_Amount) ELSE 0 END)                            AS amount_adjustments_365d
+    FROM points p JOIN salud_gphpvreceipts r
+      ON r.salud_Guarantor = p.patient_id AND CAST(r.salud_PostDate AS date) < p.d0
+     AND CAST(r.salud_PostDate AS date) >= DATEADD(day, -365, p.d0)
+    GROUP BY p.point_id
 ),
 outcome AS (                                                   -- training only: payments in the 30-day window
     SELECT p.point_id,
@@ -103,6 +126,22 @@ SELECT
     CASE WHEN p.actions LIKE CONCAT('%,', @ACT_SETUP_PLAN, ',%') OR p.actions LIKE CONCAT('%,', @ACT_UPDATE_PLAN, ',%') THEN 1 ELSE 0 END AS action_payment_plan,
     CASE WHEN p.result = @RES_PROMISED THEN 1 ELSE 0 END             AS promised_to_pay,
     CASE WHEN p.disposition = @DISP_CSR THEN 1 ELSE 0 END            AS spoke_with_agent,
+    -- the 14 extra history inputs (used by some team models)
+    COALESCE(pl.n_accounts, 0)                                      AS n_accounts,
+    COALESCE(pl.n_hospital_accounts, 0)                             AS n_hospital_accounts,
+    COALESCE(pl.n_physician_accounts, 0)                            AS n_physician_accounts,
+    ROUND(COALESCE(pl.balance_placed, 0), 2)                        AS placement_balance,
+    ROUND(CASE WHEN COALESCE(pl.balance_placed, 0) - COALESCE(h2.paid_since_placement, 0) > 0
+               THEN COALESCE(pl.balance_placed, 0) - COALESCE(h2.paid_since_placement, 0) ELSE 0 END, 2) AS balance_at_t,
+    CAST(FLOOR(DATEDIFF_BIG(second, pl.last_discharge, p.as_of) / 86400.0) AS int) AS days_since_last_discharge,  -- NULL = none yet
+    ROUND(COALESCE(h.amount_paid_90d, 0), 2)                        AS amount_paid_90d,
+    ROUND(COALESCE(h.amount_paid_365d, 0), 2)                       AS amount_paid_365d,
+    COALESCE(h.n_payments_ever, 0)                                  AS n_payments_ever,
+    ROUND(COALESCE(h.amount_paid_ever, 0), 2)                       AS amount_paid_ever,
+    COALESCE(i.n_insurance_payments_365d, 0)                        AS n_insurance_payments_365d,
+    ROUND(COALESCE(i.amount_insurance_365d, 0), 2)                  AS amount_insurance_365d,
+    COALESCE(i.n_adjustments_365d, 0)                               AS n_adjustments_365d,
+    ROUND(COALESCE(i.amount_adjustments_365d, 0), 2)                AS amount_adjustments_365d,
     CASE WHEN p.payment_amount > 0 OR p.result IN (785570000, 785570001, 785570011, 785570012) THEN 1 ELSE 0 END AS payment_taken_on_call,
          -- results that start with "Paid": Paid Guarantor Balance in Full, Paid at Least One Account in Full,
          -- Paid Full / Partial Monthly Payment Plan Amount
@@ -114,5 +153,6 @@ FROM points p
 LEFT JOIN placed pl ON pl.point_id = p.point_id
 LEFT JOIN hist h    ON h.point_id = p.point_id
 LEFT JOIN hist2 h2  ON h2.point_id = p.point_id
+LEFT JOIN ins i     ON i.point_id = p.point_id
 LEFT JOIN outcome o ON o.point_id = p.point_id
 ORDER BY p.as_of, p.patient_id;

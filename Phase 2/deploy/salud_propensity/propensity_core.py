@@ -23,6 +23,10 @@ PDO = 20 / math.log(2)                     # 20 points double the odds of paying
 HIST = ["n_payments_90d", "days_since_last_payment", "n_payments_365d", "paid_share_so_far", "last_payment_amount",
         "days_since_first_placement", "days_since_last_placement"]
 CALL_FLAGS = ["action_payment_plan", "promised_to_pay", "spoke_with_agent"]
+EXTRA_HIST = ["n_accounts", "n_hospital_accounts", "n_physician_accounts", "placement_balance", "balance_at_t",
+              "days_since_last_discharge", "amount_paid_90d", "amount_paid_365d", "n_payments_ever", "amount_paid_ever",
+              "n_insurance_payments_365d", "amount_insurance_365d", "n_adjustments_365d", "amount_adjustments_365d"]
+# (extra history inputs: used only by the logistic-regression team model before the call; the SQL produces them)
 CHANNEL_FLAGS = ["ch_inbound", "ch_campaign", "ch_manual"]
 MODEL_INPUTS = {"pre": HIST + CHANNEL_FLAGS, "post": HIST + CALL_FLAGS}          # the order the models expect
 SHEET_COLUMNS = {                                                                 # the columns of the input workbook
@@ -61,6 +65,20 @@ DICTIONARY = {
     "action_payment_plan": "1 if the call's actions include Set Up Payment Plan or Update Payment Plan, else 0.",
     "promised_to_pay": "1 if the call's collection result is Promised to Pay, else 0.",
     "spoke_with_agent": "1 if the call's disposition is Spoke with CSR, else 0.",
+    "n_accounts": "Extra (team models). Accounts placed by the as-of day.",
+    "n_hospital_accounts": "Extra. Hospital accounts placed by the as-of day.",
+    "n_physician_accounts": "Extra. Physician accounts placed by the as-of day.",
+    "placement_balance": "Extra. Balance placed on those accounts ($).",
+    "balance_at_t": "Extra. Balance placed minus patient payments since the first placement, not below 0 ($).",
+    "days_since_last_discharge": "Extra. Whole days from the latest discharge (by the as-of moment) to the as-of moment; empty if none.",
+    "amount_paid_90d": "Extra. Patient payments ($) in the 90 days before the as-of day.",
+    "amount_paid_365d": "Extra. Patient payments ($) in the 365 days before the as-of day.",
+    "n_payments_ever": "Extra. Patient payments before the as-of day.",
+    "amount_paid_ever": "Extra. Patient payments ($) before the as-of day.",
+    "n_insurance_payments_365d": "Extra. Insurance payments in the 365 days before the as-of day.",
+    "amount_insurance_365d": "Extra. Insurance payments ($) in the 365 days before the as-of day.",
+    "n_adjustments_365d": "Extra. Adjustments in the 365 days before the as-of day.",
+    "amount_adjustments_365d": "Extra. Adjustments ($, as positive amounts) in the 365 days before the as-of day.",
     "paid_30d": "Training only. 1 if a patient payment posted from the as-of day to 30 days after, else 0.",
     "paid_after_call_30d": "Training only. 1 if a patient payment posted from the day after the call to 30 days after, else 0.",
 }

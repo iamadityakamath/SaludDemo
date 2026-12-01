@@ -42,7 +42,8 @@ def main(argv: list[str] | None = None) -> int:
     sheets = {"pre": x[base], "post": x[base & ~flag("payment_taken_on_call") & x["call_id"].notna()]}
     with pd.ExcelWriter(args.out, engine="openpyxl") as xw:
         for t, df in sheets.items():
-            cols = core.SHEET_COLUMNS[t] + ([core.LABEL[t]] if args.training else [])
+            extra = [c for c in core.EXTRA_HIST if c in df.columns]      # kept when the extract has them (team models)
+            cols = core.SHEET_COLUMNS[t] + extra + ([core.LABEL[t]] if args.training else [])
             df[cols].to_excel(xw, sheet_name=core.SHEET[t], index=False)
     print(f"Wrote {args.out}: pre_call {len(sheets['pre']):,} rows, post_call {len(sheets['post']):,} rows "
           f"(left out: {int((~flag('has_account_data')).sum()):,} without account data"
