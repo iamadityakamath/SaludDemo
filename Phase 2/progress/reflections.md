@@ -179,6 +179,28 @@ Real-data numbers come from very few rows, so treat them as directions, not meas
     - **Ask Salud:** a dated balance history, or the charge transactions.
 ---
 
+## 2026-11-30 · The five team families' final models as ONNX
+
+**Done:** `salud-propensity export-onnx --team` refits each family's final model exactly as its notebook did and converts it
+with the family's own preparation (never-paid fill and flag, log1p) inside the graph. `score.py --model <family>` scores with any
+of them (probability and band only).
+- **7 synthetic-only models** go in `models/team/`.
+- **3 trained with real calls** (logistic regression pre, both random forests) go to the gitignored `Phase 2/reports/models_private/team/`.
+
+**Found on the way:**
+- **No ONNX converter for SplineTransformer.** Spline + scaler + logistic regression is additive, so it became a hand-built graph
+  of exact cubic pieces per input (ONNX vs model 1e-7).
+- **The forests can't be rebuilt bit for bit from Ibrahim's files.** The logged settings come within 0.011 with the same AUC;
+  every other weight is far off.
+- **Ananya's settings were logged rounded to 6 decimals** (2e-6).
+- **kNN with k = 200 has distance ties at the cut-off for 35% of patients.** Its prediction isn't uniquely defined, and ONNX picks
+  other equally valid neighbours (AUC 0.699 vs 0.700).
+
+**Lesson:** log the exact fitted model (or its settings at full precision), not only rounded parameters. A model that can't be
+rebuilt exactly can only be checked against its own past predictions.
+
+---
+
 ## 2026-11-30 · Deployment package for Salud (ONNX, SQL, score/train scripts, guide)
 
 **Asked:** a complete guide for Salud to turn their SQL tables into an xlsx and score it, with the models as ONNX packages

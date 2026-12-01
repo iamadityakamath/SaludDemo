@@ -305,3 +305,30 @@ def load_package(models_dir: Path) -> dict:
 
 def predict_onnx(session, X: np.ndarray) -> np.ndarray:
     return session.run(["probability"], {"inputs": np.asarray(X, np.float32)})[0].astype(float)
+
+
+# ---------- the team families' models (comparison; probability only) ----------
+TEAM_FAMILIES = ["logistic_regression", "decision_tree", "random_forest", "gradient_boosting", "other_models"]
+
+
+def load_team(folder: Path, family: str) -> dict:
+    """The team family's ONNX models in `folder` (manifest_team.json), sha256 checked. Returns {target: (session, entry)}."""
+    import onnxruntime as ort
+    folder = Path(folder)
+    man = json.loads((folder / "manifest_team.json").read_text())
+    out = {}
+    for e in man["models"]:
+        if e["family"] != family:
+            continue
+        if sha256(folder / e["onnx"]) != e["onnx_sha256"]:
+            raise RuntimeError(f"{e['onnx']} does not match its checksum in manifest_team.json")
+        out[e["target"]] = (ort.InferenceSession(str(folder / e["onnx"]), providers=["CPUExecutionProvider"]), e)
+    return out
+
+
+def team_matrix(df: pd.DataFrame, inputs: list[str]) -> np.ndarray:
+    """The raw inputs a team model lists, in its order (days_since_last_payment NaN = never paid)."""
+    missing = [c for c in inputs if c not in df.columns]
+    if missing:
+        raise ValueError(f"this model also needs the columns {missing} (see README, 'The team models')")
+    return df[inputs].apply(pd.to_numeric, errors="coerce").to_numpy(float)

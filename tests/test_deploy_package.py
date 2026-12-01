@@ -70,3 +70,21 @@ def test_score_script_end_to_end(tmp_path):
     s = book["pre_call_scores"]
     assert list(s["rank"]) == list(range(1, len(s) + 1)) and s["chance_of_paying"].is_monotonic_decreasing
     assert s["band"].isin(["A+", "A", "B", "C", "D", "E"]).all()
+
+
+@pytest.mark.parametrize("family", ["logistic_regression", "decision_tree", "gradient_boosting", "other_models"])
+def test_team_models_score_the_example(family, example):
+    team = core.load_team(PKG / "models" / "team", family)
+    assert team, family
+    for t, (session, entry) in team.items():
+        assert entry["real_data_weight"] == 0          # only synthetic-only models are in the committed package
+        df, _ = core.check_inputs(example[core.SHEET[t]], t)
+        p = core.predict_onnx(session, core.team_matrix(df, entry["inputs"]))
+        assert len(p) == len(df) and ((p >= 0) & (p <= 1)).all()
+
+
+def test_no_model_trained_with_real_calls_is_committed():
+    import json
+    man = json.loads((PKG / "models" / "team" / "manifest_team.json").read_text())
+    assert all(e["real_data_weight"] == 0 for e in man["models"])
+    assert not any("random_forest" in p.name for p in (PKG / "models" / "team").glob("*.onnx"))

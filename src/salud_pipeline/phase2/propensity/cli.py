@@ -12,7 +12,8 @@
                                            #   (SENDS the redacted transcripts to the LLM provider; cached)
     salud-propensity score-real [--test]   # final models -> scores for the real calls in phase2.* (team DB, or the
                                            #   'tests' branch with --test); --dry-run writes nothing
-    salud-propensity export-onnx           # the Salud deployment package: final models as ONNX + scorecards, checked
+    salud-propensity export-onnx [--team]  # the Salud deployment package: final models as ONNX + scorecards, checked;
+                                           #   --team: the five team families' final models as ONNX
                                            #   -> Phase 2/deploy/salud_propensity/models/
 
 Real data is read from the Neon schema `final`; synthetic from the world folder in paths.PHASE2_WORLDS
@@ -181,6 +182,12 @@ def cmd_score_real(args) -> None:
 def cmd_export_onnx(args) -> None:
     from .export_onnx import DEPLOY, export
 
+    if args.team:
+        from .export_team_onnx import PRIVATE, PUBLIC, export_team
+        export_team()
+        print(f"Wrote {PUBLIC} (synthetic-only models) and {PRIVATE} (models trained with real calls; gitignored).")
+        return
+
     m = export()
     for t, c in m["checks"].items():
         if t != "data_fingerprint":
@@ -206,7 +213,8 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("score-real", help="score Salud's real calls with the final models and save them to phase2.* tables")
     r.add_argument("--test", action="store_true", help="write to the Neon 'tests' branch (DATABASE_URL_TEST)")
     r.add_argument("--dry-run", action="store_true", help="fit, check and summarise; write nothing")
-    sub.add_parser("export-onnx", help="build the Salud deployment package (ONNX models + scorecards), with parity checks")
+    e = sub.add_parser("export-onnx", help="build the Salud deployment package (ONNX models + scorecards), with parity checks")
+    e.add_argument("--team", action="store_true", help="the five team families' final models instead (ONNX, parity-checked)")
     args = ap.parse_args(argv)
     try:
         {"build": cmd_build, "sentiment": cmd_sentiment, "qa": cmd_qa, "master": cmd_master, "verify": cmd_verify,
