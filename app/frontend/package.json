@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:site": "tsc -b && VITE_SITE=1 vite build --base /propensity/",
+    "vercel-build": "npm run build:site"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -5,8 +5,12 @@
 !/app
 /app/*
 !/app/frontend
-/app/frontend/*
-!/app/frontend/public
+!/app/backend
+/app/backend/*
+!/app/backend/salud_app
+/app/frontend/node_modules
+/app/frontend/dist
+/app/frontend/tsconfig.tsbuildinfo
 !/pyproject.toml
 !/vercel.json
 !/requirements.txt

@@ -8,7 +8,7 @@ and keep your messages short; the user is a teammate, not necessarily a develope
 instead of this one.** It is self-contained and says what you may change; the dashboard steps below don't apply.
 
 **First, check whether they need local setup at all:** the dashboard is also a website,
-https://agent-call-analysis.vercel.app (team passcode, then their name). If they only want to analyze calls,
+https://agent-call-analysis.vercel.app (no sign-in; Payment Propensity at /propensity/). If they only want to analyze calls,
 point them there and stop. Continue below only if they want it running locally.
 
 ## 1. Ask the user for two things (before running anything)

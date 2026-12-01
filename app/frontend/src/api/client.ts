@@ -24,4 +24,4 @@ export const api = {
   propensityStory: (id: string) => request<PropensityStory>("/phase2/story?call_id=" + encodeURIComponent(id)),
 };
 
-export const LOGO = "/salud-logo.png";   // app/frontend/public/salud-logo.png
+export const LOGO = `${import.meta.env.BASE_URL}salud-logo.png`;   // app/frontend/public/salud-logo.png
