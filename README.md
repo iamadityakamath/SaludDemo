@@ -46,13 +46,12 @@ from the shared code. Deadline and questions: ask Aditya.
 
 ## Team setup
 
-**Just analyzing calls?** Use the team website, **https://agent-call-analysis.vercel.app**: sign in with the team passcode (shared privately by the team lead) and pick your name. There's nothing to install. The setup below is for running things locally.
+**Just analyzing calls?** Use the team website, **https://agent-call-analysis.vercel.app**: it opens straight away (no sign-in). The Payment Propensity page is at **/propensity/**. There's nothing to install. The setup below is for running things locally.
 
-**The website on Vercel** (project `agent-call-analysis`) runs the same dashboard from [`api/index.py`](api/index.py). Every push to `main` redeploys it.
-- **Sign-in:** data only loads after the team passcode and a name from the assignments. The session is an HttpOnly cookie, signed with a key derived from the passcode and valid for 30 days.
-- **Settings:** `DATABASE_URL` and `TEAM_PASSCODE` are stored as Vercel environment variables, never in the repo.
-- **Changing the passcode** in the Vercel settings (then redeploying) signs everyone out.
-- **What gets uploaded:** [`.vercelignore`](.vercelignore) uploads only `api/`, `src/`, the logo (`app/frontend/public/`) and config, so no client data or secrets are ever uploaded.
+**The website on Vercel** (project `agent-call-analysis`) runs the same dashboard from [`api/index.py`](api/index.py), and the app's Payment Propensity page at `/propensity/` (built from `app/frontend` with `npm run build:site`; its data comes read-only from [`api/propensity.py`](api/propensity.py)). Every push to `main` redeploys it; other branches get a preview link.
+- **Open, no sign-in** (team lead's decision, 2026-12-01): anyone with the link can read Salud's (redacted) calls, AI reviews and propensity scores, and upload calls (saved as `SITE_USER`, default "team"). Pages send `X-Robots-Tag: noindex`. To protect it again, revert the commit "Open the website" (it restores the team passcode).
+- **Settings:** `DATABASE_URL` (and optionally `SITE_USER`) are Vercel environment variables, never in the repo.
+- **What gets uploaded:** [`.vercelignore`](.vercelignore) uploads only `api/`, `src/`, the app frontend source and backend package (`app/frontend`, `app/backend/salud_app`) and config, so no client data or secrets are ever uploaded.
 
 Everything lives in the team's **shared Neon Postgres database** (project `salud-pipeline`, database `salud`): calls and transcripts, AI analyses and every rater's tags, plus the synthetic world for Phase 2. Teammates don't need any local data files.
 
@@ -79,7 +78,7 @@ cp .env.example .env     # paste DATABASE_URL (from the team lead); GROQ_API_KEY
 .venv/bin/salud-phase1 dashboard --rater avni     # local: http://127.0.0.1:8765, no sign-in
 ```
 
-Or use the team website (passcode, then your name). Pick a call and its stored results show straight away:
+Or use the team website (no sign-in). Pick a call and its stored results show straight away:
 - customer sentiment: how the call ended, the shift from the start, the curve, and a score on every turn
 - the QA score and checklist answers, with transcript quotes that jump to their turn
 - the AI summary, the call outcome and coaching tips for the agent

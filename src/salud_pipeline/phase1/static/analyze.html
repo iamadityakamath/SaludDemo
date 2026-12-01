@@ -184,6 +184,7 @@ dialog .warn { font-size: 12px; color: var(--warn); }
       <div><h1>Agent Dashboard</h1><div class="sub">Call sentiment &amp; AI quality review</div></div>
     </div>
     <span class="spacer"></span>
+    <a class="linkbtn" href="/propensity/" id="propensity-link" hidden>Payment Propensity →</a>
     <span class="chip" id="llmchip" hidden></span>
     <span class="chip" id="me"></span>
     <button type="button" class="linkbtn" id="signout" hidden>Sign out</button>
@@ -304,6 +305,7 @@ async function loadList(select) {
   S.cfg = d; S.calls = d.calls; S.byId = Object.fromEntries(d.calls.map((c) => [c.call_id, c]));
   $("me").textContent = d.me ? cap(d.me) : "";
   $("signout").hidden = !d.website;
+  $("propensity-link").hidden = ["127.0.0.1", "localhost"].includes(location.hostname);   // the page exists on the website only
   const chip = $("llmchip"); chip.hidden = d.llm; chip.className = "chip off";
   chip.textContent = "AI review off: sentiment only for new calls";
   chip.title = "No LLM API key is configured on this server, so new calls get sentiment but no AI checklist.";

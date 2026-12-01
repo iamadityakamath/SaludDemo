@@ -4,10 +4,20 @@ import { Home } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
 import { Phase2 } from "./pages/Phase2";
 
-// No login: the app is local only for now (see app/README.md).
+// No login. Locally the whole app runs; the website build (VITE_SITE, served at /propensity/) is only the Payment
+// Propensity page, next to the agent dashboard at the site root (see app/README.md).
+export const SITE = import.meta.env.VITE_SITE === "1";
+
 export function App() {
+  if (SITE) {
+    return (
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <Routes><Route path="*" element={<Phase2 />} /></Routes>
+      </BrowserRouter>
+    );
+  }
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route index element={<Home />} />
         <Route path="calls" element={<AgentDashboard />} />

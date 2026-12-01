@@ -5,8 +5,26 @@
       "src": "api/index.py",
       "use": "@vercel/python",
       "config": { "includeFiles": ["src/**", "app/frontend/public/**"], "maxDuration": 60 }
+    },
+    {
+      "src": "api/propensity.py",
+      "use": "@vercel/python",
+      "config": { "includeFiles": ["app/backend/salud_app/**"], "maxDuration": 30 }
+    },
+    {
+      "src": "app/frontend/package.json",
+      "use": "@vercel/static-build",
+      "config": { "distDir": "dist" }
     }
   ],
-  "routes": [{ "src": "/(.*)", "dest": "/api/index.py" }],
+  "routes": [
+    { "src": "/api/phase2/(.*)", "dest": "/api/propensity.py" },
+    { "src": "/propensity", "status": 308, "headers": { "Location": "/propensity/" } },
+    { "src": "/propensity/(.+\\.[a-z0-9]+)", "dest": "/app/frontend/$1",
+      "headers": { "X-Robots-Tag": "noindex, nofollow" } },
+    { "src": "/propensity/(.*)", "dest": "/app/frontend/index.html",
+      "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" } },
+    { "src": "/(.*)", "dest": "/api/index.py" }
+  ],
   "crons": [{ "path": "/api/cron/process", "schedule": "0 11 * * *" }]
 }
