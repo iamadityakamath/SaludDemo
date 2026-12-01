@@ -23,6 +23,7 @@ them on Salud's own outcomes.
 | `models/pre_call.onnx`, `models/post_call.onnx` | The models. Input: a float table of the inputs (a blank "days since last payment" = never paid). Output: the probability. |
 | `models/*_scorecard.json` | The same models as points tables: the exact points each input value adds (used for the reasons). |
 | `models/manifest.json` | Versions, checksums, accuracy and the checks done when the models were built. |
+| `models/team/` | The team families' final models as ONNX, for comparison (see "The team models"). |
 | `sql/extract_inputs_tsql.sql` | SQL Server query: CRM tables → one row of inputs per call (or per patient for a work list). |
 | `sql/extract_inputs_postgres.sql` | The same logic in PostgreSQL (the tested reference). |
 | `make_workbook.py` | Splits the SQL result into the input workbook (`pre_call`, `post_call` sheets). |
@@ -187,6 +188,47 @@ its calibration slope is between about 0.8 and 1.2:
 
 Keep old folders: `manifest.json` records what each was trained on. Retrain every 3–6 months, or sooner if the share
 paying in each band drifts from its predicted range (compare `band` with outcomes in a pivot table each month).
+
+## The team models (for comparison)
+
+Besides the final models, the project built five model families, one per teammate. Their final models are here as ONNX too,
+to compare against or to use if Salud prefers one of them. They give a **probability and a band only**; the reasons come
+from the final models, whose additive design makes them exact. On unseen synthetic patients they are all about as accurate
+as each other (AUC 0.70 before the call, 0.78 after). The final before-call model is ahead of all five, because it also
+knows the call channel.
+
+| Family | Model | Before the call: model (test AUC) | After the call: model (test AUC) | Where |
+|---|---|---|---|---|
+| Logistic regression | L2 logistic regression | on splines, all 21 history inputs (0.700) | 10 inputs (0.779) | before: **private**; after: `models/team/` |
+| Decision tree | one decision tree | depth 5 + isotonic calibration (0.701) | depth 8 (0.782) | `models/team/` |
+| Random forest | extra trees / random forest, 300 trees | 7 inputs (0.702) | 10 inputs (0.783) | **private** |
+| Gradient boosting | LightGBM | 7 inputs (0.704) | monotone, 10 inputs (0.785) | `models/team/` |
+| Other models | kNN / neural network | k-nearest neighbours, k 200 (0.699) | neural network (32, 16), 5 inputs (0.781) | `models/team/` |
+
+**Private** models were trained with Salud's real package calls added, so they carry information from real patients. They
+are delivered to Salud separately (`manifest_team.json` alongside them) and are never placed in a public repository.
+
+Score with one of them:
+
+```bash
+.venv/bin/python score.py --input inputs.xlsx --output gb_scores.xlsx --model gradient_boosting
+.venv/bin/python score.py --input inputs.xlsx --output rf_scores.xlsx --model random_forest --team-models path/to/private/team
+```
+
+Each model reads only the inputs its `manifest_team.json` entry lists. These are a subset of the input workbook's columns,
+except Logistic regression before the call: it needs 14 more history columns (account counts, balances, amounts paid,
+insurance payments and adjustments; `score.py` names them). The SQL doesn't produce those yet.
+
+**How they were checked** (`manifest_team.json`, per model):
+- Each was refitted exactly as its teammate's notebook did, and its synthetic-test predictions were compared with the
+  notebook's. Logistic regression, the decision trees and the neural network are identical.
+- Gradient boosting is within 2.4 × 10⁻⁶: its settings were logged rounded to 6 decimals.
+- The random forests are within 0.011, with the same AUC to 0.0002. The notebook's exact run can't be rebuilt from its
+  files, and every other setting is much further off.
+- ONNX matches each fitted model to about 1 × 10⁻⁷, except kNN. For 35% of patients, the 200th and 201st nearest
+  neighbours are exactly as far apart, so which neighbours count is not uniquely defined. ONNX picks different but equally
+  valid ones, which moves 26% of the probabilities by up to 0.04. The ranking holds: AUC 0.699 against 0.700.
+- Rebuild them with `salud-propensity export-onnx --team` (in the project repository).
 
 ## Using the models outside Python
 
