@@ -12,6 +12,9 @@ dependencies = [
     # Sentiment model (int8 ONNX), run by the dashboard's Analyze and salud-sentiment
     "onnxruntime>=1.20",
     "tokenizers>=0.20",
+    # The website's Payment Propensity data (api/propensity.py; Vercel installs from this file)
+    "fastapi>=0.115",
+    "pydantic-settings>=2.4",
 ]
 
 [project.optional-dependencies]
