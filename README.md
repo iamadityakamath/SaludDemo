@@ -178,6 +178,12 @@ gives what limits accuracy, why a patient scores low or high (points and reason 
 to collect next. Notebook: `Phase 2/notebooks/final_model/final_model.ipynb`. The final models are monotone additive
 LightGBM: synthetic test AUC 0.723 pre-call / 0.787 post-call, and real 0.84 / 0.76 against the rule's 0.72 / 0.72.
 
+**For Salud: score and retrain on their own data** — [`Phase 2/deploy/salud_propensity/`](Phase%202/deploy/salud_propensity/README.md):
+the final models as ONNX (+ exact points tables for the reasons), the SQL that turns the CRM tables into the model inputs
+(T-SQL for their CRM; PostgreSQL reference tested on the package calls), `score.py` (Excel in, scores and reasons out; needs
+only onnxruntime), `train.py` (retrain on Salud's outcomes) and a step-by-step guide. Rebuilt and checked by
+`salud-propensity export-onnx`.
+
 ### Two synthetic worlds
 
 | World | Config | Folder | Use |

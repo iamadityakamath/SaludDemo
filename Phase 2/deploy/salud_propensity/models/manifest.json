@@ -1,0 +1,102 @@
+{
+ "package": "salud-propensity",
+ "version": "1.0",
+ "created": "2026-12-01T01:41:03+00:00",
+ "models": {
+  "pre": {
+   "target": "pre",
+   "onnx": "pre_call.onnx",
+   "onnx_sha256": "b5f2ff419ee6a5a1a189b67dbbe2985b8db966ac6c8e5d46cd2a91e374e4e367",
+   "scorecard": "pre_call_scorecard.json",
+   "scorecard_sha256": "734494535a5404d355810ef3efa76d4e86ef825c653faa668872d38668973e60",
+   "inputs": [
+    "n_payments_90d",
+    "days_since_last_payment",
+    "n_payments_365d",
+    "paid_share_so_far",
+    "last_payment_amount",
+    "days_since_first_placement",
+    "days_since_last_placement",
+    "ch_inbound",
+    "ch_campaign",
+    "ch_manual"
+   ],
+   "never_paid_fill": 380.0,
+   "question": "Before a call: chance of a patient payment from the call day to 30 days after",
+   "trained_on": "synthetic training rows tuned to Salud's data (6,647 calls, 1,477 patients)",
+   "metrics": {
+    "cv_auc": 0.7404,
+    "synthetic_test_auc": 0.7226,
+    "synthetic_test_auc_95ci": [
+     0.6982,
+     0.7456
+    ],
+    "real_auc_fair": 0.8379,
+    "real_rule_auc": 0.7164,
+    "test_calibration_slope": 1.01,
+    "test_brier": 0.2014
+   }
+  },
+  "post": {
+   "target": "post",
+   "onnx": "post_call.onnx",
+   "onnx_sha256": "0367288b037845ea7d59b4dfa1b8eabba2e2c1c85a48240bbc9cf3309941ee42",
+   "scorecard": "post_call_scorecard.json",
+   "scorecard_sha256": "861c38f6159d361bd8c21229ef7d12ba8ec31a01ca7448cdafdaada318832320",
+   "inputs": [
+    "n_payments_90d",
+    "days_since_last_payment",
+    "n_payments_365d",
+    "paid_share_so_far",
+    "last_payment_amount",
+    "days_since_first_placement",
+    "days_since_last_placement",
+    "action_payment_plan",
+    "promised_to_pay",
+    "spoke_with_agent"
+   ],
+   "never_paid_fill": 380.0,
+   "question": "After a call with no payment on it: chance of a patient payment from day 1 to 30 after the call",
+   "trained_on": "synthetic training rows tuned to Salud's data (5,368 calls, 1,421 patients)",
+   "metrics": {
+    "cv_auc": 0.802,
+    "synthetic_test_auc": 0.7867,
+    "synthetic_test_auc_95ci": [
+     0.7606,
+     0.8113
+    ],
+    "real_auc_fair": 0.7553,
+    "real_rule_auc": 0.7204,
+    "test_calibration_slope": 1.079,
+    "test_brier": 0.1736
+   }
+  }
+ },
+ "checks": {
+  "data_fingerprint": "acd75c39fe5bfa98",
+  "pre": {
+   "package_vs_notebook_max_diff": 1.1102230246251565e-16,
+   "onnx_vs_lightgbm_max_diff": 1.3257684461365216e-07,
+   "scorecard_vs_lightgbm_max_diff": 1.4432899320127035e-15,
+   "synthetic_test_rows": 1702,
+   "onnx_vs_notebook_real_calls_max_diff": 7.13650429862156e-08,
+   "real_calls_checked": 58
+  },
+  "post": {
+   "package_vs_notebook_max_diff": 1.1102230246251565e-16,
+   "onnx_vs_lightgbm_max_diff": 1.227886262111788e-07,
+   "scorecard_vs_lightgbm_max_diff": 9.992007221626409e-16,
+   "synthetic_test_rows": 1365,
+   "onnx_vs_notebook_real_calls_max_diff": 2.0933191158256648e-07,
+   "real_calls_checked": 47
+  }
+ },
+ "libraries": {
+  "lightgbm": "4.7.0",
+  "scikit-learn": "1.9.1",
+  "onnx": "1.23.2",
+  "onnxruntime": "1.31.1"
+ },
+ "score_scale": "score = 500 + points; 20 points double the odds of paying; probability = 1 / (1 + exp(-(score - 500) * ln2 / 20))",
+ "privacy": "Trained on synthetic data only (no real patient rows); safe to share."
+}

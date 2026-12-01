@@ -20,6 +20,10 @@ dev = ["pytest>=8"]
 model = [
     "scikit-learn>=1.5",
     "lightgbm>=4.3",
+    # ONNX export of the final models (Phase 2/deploy/): salud-propensity export-onnx
+    "onnx>=1.16",
+    "skl2onnx>=1.17",
+    "onnxmltools>=1.12",
     "shap>=0.46",
     "matplotlib>=3.8",
     "seaborn>=0.13",
