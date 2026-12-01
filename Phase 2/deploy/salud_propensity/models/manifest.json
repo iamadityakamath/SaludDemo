@@ -1,7 +1,7 @@
 {
  "package": "salud-propensity",
  "version": "1.0",
- "created": "2026-12-01T01:41:03+00:00",
+ "created": "2026-12-01T02:01:24+00:00",
  "models": {
   "pre": {
    "target": "pre",

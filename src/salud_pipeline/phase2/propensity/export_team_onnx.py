@@ -70,13 +70,17 @@ def _steps(family: str, target: str, feats: list[str]):
     if family == "gradient_boosting":
         import lightgbm as lgb
         if target == "pre":
-            return [lgb.LGBMClassifier(verbose=-1, random_state=SEED, n_jobs=1, n_estimators=296, learning_rate=0.027891,
-                                       num_leaves=4, min_child_samples=174, subsample=0.750789, colsample_bytree=0.552649,
-                                       reg_lambda=5.853079, reg_alpha=0.921068, subsample_freq=1)]
+            # full-precision settings: draw 9 of the notebook's seeded search (logged rounded to 6 decimals)
+            return [lgb.LGBMClassifier(verbose=-1, random_state=SEED, n_jobs=1, n_estimators=296, learning_rate=0.027891433311990864,
+                                       num_leaves=4, min_child_samples=174, subsample=0.7507885787964566,
+                                       colsample_bytree=0.5526494287747518, reg_lambda=5.853079086917362,
+                                       reg_alpha=0.9210682503979495, subsample_freq=1)]
         cols = feats + ["never_paid"]
-        return [lgb.LGBMClassifier(verbose=-1, random_state=SEED, n_jobs=1, n_estimators=187, learning_rate=0.029773,
-                                   num_leaves=7, min_child_samples=125, subsample=0.733409, colsample_bytree=0.96852,
-                                   reg_lambda=4.240623, reg_alpha=0.976854, subsample_freq=1,
+        # full-precision settings: draw 6 of the notebook's seeded search (logged rounded to 6 decimals)
+        return [lgb.LGBMClassifier(verbose=-1, random_state=SEED, n_jobs=1, n_estimators=187, learning_rate=0.029773037552060812,
+                                   num_leaves=7, min_child_samples=125, subsample=0.7334091547123845,
+                                   colsample_bytree=0.9685204182121038, reg_lambda=4.240623336081512,
+                                   reg_alpha=0.9768536097254505, subsample_freq=1,
                                    monotone_constraints=[1 if c in GB_UP else -1 if c in GB_DOWN else 0 for c in cols],
                                    monotone_constraints_method="advanced")]
     if family == "other_models":
@@ -290,8 +294,7 @@ def export_team() -> list[dict]:
         auc_gap = abs(roc_auc_score(ref.y, p_fit) - roc_auc_score(ref.y, ref.p))
         # Ibrahim's forests can't be rebuilt bit for bit from his files (his run differs by at most 0.011 in probability with
         # the logged settings; every other weight is much further off); accept them when the AUC matches to 0.001.
-        # Ananya's LightGBM settings were logged rounded to 6 decimals, so the refit differs by ~1e-6.
-        tol = {"random_forest": 0.02, "gradient_boosting": 1e-4}.get(family, 1e-9)
+        tol = 0.02 if family == "random_forest" else 1e-9
         if d_nb > tol or auc_gap > 1e-3:
             raise RuntimeError(f"{family} {target}: the refit does not reproduce the notebook (max diff {d_nb:.2e}, "
                                f"AUC gap {auc_gap:.4f}); nothing written")
@@ -319,8 +322,8 @@ def export_team() -> list[dict]:
                     "onnx": path.name, "onnx_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                     "onnx_bytes": path.stat().st_size, "refit_vs_notebook_max_diff": d_nb, "refit_vs_notebook_auc_gap": round(auc_gap, 6),
                     "refit_note": ("exact" if d_nb <= 1e-9 else
-                                   "settings logged rounded to 6 decimals: refit within 1e-4, same AUC" if family == "gradient_boosting" else
-                                   "not bit-exact: the notebook's run can't be reproduced exactly from its files; same settings, AUC within 0.001"),
+                                   "not bit-exact: the notebook's run can't be rebuilt from its files (most likely an earlier copy of "
+                                   "the training file); same settings, same test AUC within 0.001"),
                     "onnx_vs_model_max_diff": d_onnx, "onnx_rows_differing_share": round(share_off, 4),
                     "onnx_vs_model_auc_gap": round(onnx_auc_gap, 6),
                     "onnx_note": ("kNN neighbour ties broken differently in ONNX (float32 distances): some probabilities move by "

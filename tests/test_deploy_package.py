@@ -88,3 +88,25 @@ def test_no_model_trained_with_real_calls_is_committed():
     man = json.loads((PKG / "models" / "team" / "manifest_team.json").read_text())
     assert all(e["real_data_weight"] == 0 for e in man["models"])
     assert not any("random_forest" in p.name for p in (PKG / "models" / "team").glob("*.onnx"))
+
+
+def test_team_refits_are_exact_except_documented_forests():
+    import json
+    man = json.loads((PKG / "models" / "team" / "manifest_team.json").read_text())
+    for e in man["models"]:
+        assert e["refit_vs_notebook_max_diff"] < 1e-9, e["family"]       # the public ones are all bit-exact refits
+        assert e["synthetic_test_auc_onnx"] > 0.69
+
+
+def test_make_workbook_keeps_extra_history_columns(tmp_path):
+    import make_workbook
+    row = {"patient_id": "p1", "call_id": "c1", "as_of": "2026-07-01 10:00", "n_payments_90d": 1, "days_since_last_payment": 20,
+           "n_payments_365d": 2, "paid_share_so_far": 0.1, "last_payment_amount": 30, "days_since_first_placement": 100,
+           "days_since_last_placement": 40, "channel": "Inbound Call", "action_payment_plan": 0, "promised_to_pay": 1,
+           "spoke_with_agent": 1, "payment_taken_on_call": 0, "has_account_data": 1, "outcome_known": 1, "paid_30d": 1,
+           "paid_after_call_30d": 1, **{c: 1 for c in core.EXTRA_HIST}}
+    src, out = tmp_path / "extract.csv", tmp_path / "inputs.xlsx"
+    pd.DataFrame([row, {**row, "call_id": "c2", "has_account_data": 0}]).to_csv(src, index=False)
+    assert make_workbook.main(["--extract", str(src), "--out", str(out)]) == 0
+    book = pd.read_excel(out, sheet_name=None)
+    assert len(book["pre_call"]) == 1 and set(core.EXTRA_HIST) <= set(book["pre_call"].columns)
