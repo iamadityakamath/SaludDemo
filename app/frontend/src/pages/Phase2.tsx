@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import type { PropensityCall, Reason, Target, TargetMetrics } from "../api/types";
 import { useApi } from "../api/useApi";
 import { AppHeader } from "../components/AppHeader";
+import { CompareModels } from "../components/CompareModels";
 import { PatientStory } from "../components/PatientStory";
 
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`);
@@ -19,7 +20,7 @@ export function Phase2() {
   const [target, setTarget] = useState<Target>("pre");
   const [present, setPresent] = useState(true);
   const [open, setOpen] = useState<string | null>(null);
-  const [view, setView] = useState<"story" | "list">("story");
+  const [view, setView] = useState<"story" | "list" | "compare">("story");
   // one name per call, the same in both views: "Call N" by the before-call score (highest first)
   const labels = useMemo(() => new Map((s.data?.calls ?? []).filter((c) => c.target === "pre" && c.scored)
     .sort((a, b) => (b.probability ?? 0) - (a.probability ?? 0)).map((c, i) => [c.call_id, `Call ${i + 1}`])), [s.data]);
@@ -44,6 +45,7 @@ export function Phase2() {
               <div className="pp-seg" role="tablist" aria-label="View">
                 <button role="tab" aria-selected={view === "story"} className={view === "story" ? "on" : ""} onClick={() => setView("story")}>Patient story</button>
                 <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>All calls</button>
+                {s.data.run?.metrics.models && <button role="tab" aria-selected={view === "compare"} className={view === "compare" ? "on" : ""} onClick={() => setView("compare")}>Compare models</button>}
               </div>
               <label className="pp-toggle"><input type="checkbox" checked={present} onChange={(e) => setPresent(e.target.checked)} /> Presentation mode (hide call dates and IDs)</label>
             </div>
@@ -54,6 +56,7 @@ export function Phase2() {
                 <PatientStory calls={s.data.calls} label={labels} present={present} />
               </>
             )}
+            {view === "compare" && s.data.run?.metrics.models && <CompareModels models={s.data.run.metrics.models} />}
             {view === "list" && (<>
             <div className="pp-controls pp-sub">
               <div className="pp-seg" role="tablist" aria-label="Model">

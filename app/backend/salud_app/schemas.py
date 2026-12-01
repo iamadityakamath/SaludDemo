@@ -35,3 +35,4 @@ class PropensityStory(BaseModel):
     patient: dict                              # accounts and history totals as of the call day
     events: list[dict]                         # placements, payments, insurance payments, adjustments (day offsets)
     scores: dict                               # {"pre": row, "post": row or None} from phase2.real_call_scores
+    model_scores: list[dict] = []              # every model's probability for this call: [{target, model, probability, tier}]
