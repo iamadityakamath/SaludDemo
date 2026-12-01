@@ -5,9 +5,11 @@ One app for both phases:
   same layout, behaviour and data, plus **Salud's final-package calls** (76 more real calls, their own list group). Pick a call to see the caller's sentiment (KPI tiles and a chart over the call), the
   AI summary, the transcript with a score on every turn, the QA checklist with quoted evidence (click a quote to jump to
   it) and coaching tips. **Upload calls** saves transcripts and analyzes them straight away; **Re-analyze** redoes a call.
-- **Payment Propensity** (Phase 2): Salud's real calls only, each scored by the final model (before the call and after
-  it): the chance of a patient payment within 30 days, the score band, the reasons behind the score (points per input) and
-  whether the patient paid. Summary tiles compare the model with the rule "paid before, most recent first"; a presentation
+- **Payment Propensity** (Phase 2): Salud's real calls only. **Patient story** (the default) walks through one real call:
+  the patient's accounts, a timeline of their payments, the score before the call and why, the call itself (with the AI
+  summary), how the call changed the score (points, step by step) and whether they paid; example buttons pick telling cases.
+  **All calls** lists every scored call (before the call and after it): the chance of a patient payment within 30 days, the
+  score band, the reasons behind the score (points per input) and whether the patient paid. Summary tiles compare the model with the rule "paid before, most recent first"; a presentation
   mode hides call dates and IDs. The scores come from the `phase2` tables in the team database (below).
 
 The app is self-contained: it doesn't import the research code in `src/`. The Phase 1 logic (Groq review prompt,

@@ -27,3 +27,11 @@ class PropensityScores(BaseModel):
     reason: str | None = None                 # why not available (tables missing, no run yet)
     run: dict = {}                            # run_id, created_at, model, settings, checks, metrics
     calls: list[dict] = []                    # one row per real call and target
+
+
+class PropensityStory(BaseModel):
+    """One real call told as a story: the patient's accounts and payments, the call, and its scores before and after."""
+    call: dict                                 # when, channel, disposition, result, actions, talk time, AI summary
+    patient: dict                              # accounts and history totals as of the call day
+    events: list[dict]                         # placements, payments, insurance payments, adjustments (day offsets)
+    scores: dict                               # {"pre": row, "post": row or None} from phase2.real_call_scores

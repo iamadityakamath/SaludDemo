@@ -258,3 +258,65 @@ dialog .warn { font-size: 12px; color: var(--warn); }
 .pp-about ul { color: var(--muted); line-height: 1.55; }
 @media print { .pp-controls, header .navlink { display: none; } .pp-row { break-inside: avoid; } }
 .pp-gap { margin: 10px 0 0; }
+
+/* ---------- Payment propensity: patient story ---------- */
+.pp-sub { margin-top: 4px; }
+.ps-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 6px; }
+.ps-pick-k { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.ps-feat { border: 1px solid var(--line-strong); background: var(--panel); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; }
+.ps-feat:hover { border-color: var(--accent); }
+.ps-feat.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ps-select { margin-left: auto; font-size: 12.5px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; max-width: 360px; background: var(--panel); }
+.ps-steps { display: grid; gap: 12px; margin-top: 8px; }
+.ps-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 16px 18px; box-shadow: var(--shadow); }
+.ps-n { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 800; display: grid; place-items: center; }
+.ps-body h3 { margin: 4px 0 10px; font-size: 15.5px; }
+.ps-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.ps-fact .k { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.ps-fact .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
+.ps-fact .s { font-size: 12px; color: var(--muted); }
+.ps-sum { margin: 0 0 8px; font-size: 13.5px; }
+.ps-tl svg { width: 100%; height: auto; display: block; }
+.ps-win { fill: var(--accent-soft); }
+.ps-grid { stroke: var(--line); }
+.ps-call { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ps-tick, .ps-tlt { font-size: 12px; fill: var(--muted); }
+.ps-mk.place { fill: var(--brand-grey); }
+.ps-mk.patient_payment { fill: var(--accent); fill-opacity: .85; }
+.ps-mk.insurance_payment { fill: var(--ai); fill-opacity: .8; }
+.ps-mk.adjustment { fill: var(--faint); fill-opacity: .6; }
+.ps-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.ps-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.ps-legend .place::before { background: var(--brand-grey); border-radius: 2px; }
+.ps-legend .patient_payment::before { background: var(--accent); }
+.ps-legend .insurance_payment::before { background: var(--ai); }
+.ps-legend .adjustment::before { background: var(--faint); }
+.ps-legend .muted::before { display: none; }
+.ps-score { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 16px; align-items: center; }
+.ps-big { display: grid; gap: 2px; }
+.ps-big b { font-size: 34px; line-height: 1; }
+.ps-big span { font-size: 12.5px; color: var(--muted); }
+.ps-big .ps-meta { font-weight: 650; color: var(--ink); }
+.ps-why { display: flex; flex-wrap: wrap; gap: 6px; }
+.ps-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ps-action { font-size: 12px; border: 1px solid var(--line); background: var(--panel-2); border-radius: 6px; padding: 2px 8px; }
+.ps-ai { margin: 12px 0 0; padding: 10px 14px; border-radius: var(--radius); background: var(--ai-soft); font-size: 13px; }
+.ps-ai .tag { color: var(--ai); font-weight: 700; font-size: 12px; margin-right: 4px; }
+.ps-bridge { display: grid; gap: 6px; }
+.ps-brow { display: grid; grid-template-columns: minmax(200px, 1.2fr) minmax(200px, 1fr) 52px; gap: 10px; align-items: center; font-size: 13px; }
+.ps-brow.strong { font-weight: 700; }
+.ps-blabel em { color: var(--muted); font-style: normal; font-weight: 600; }
+.ps-btrack { position: relative; height: 18px; background: var(--panel-2); border-radius: 4px; }
+.ps-bbar { position: absolute; top: 3px; height: 12px; border-radius: 3px; }
+.ps-bbar.pos { background: var(--yes); }
+.ps-bbar.neg { background: var(--no); }
+.ps-bend { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
+.ps-bval { text-align: right; font-weight: 750; font-variant-numeric: tabular-nums; }
+.ps-bval.pos { color: var(--yes); }
+.ps-bval.neg { color: var(--no); }
+.ps-result { display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--radius); font-size: 13.5px; }
+.ps-result b { font-size: 16px; }
+.ps-result.paid { background: var(--yes-soft); color: var(--yes); }
+.ps-result.notpaid { background: var(--no-soft); color: var(--no); }
+.ps-result span { color: var(--ink); }
+@media (max-width: 700px) { .ps-score, .ps-brow { grid-template-columns: 1fr; } .ps-select { margin-left: 0; max-width: 100%; } }

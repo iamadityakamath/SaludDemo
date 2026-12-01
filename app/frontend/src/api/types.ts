@@ -102,3 +102,17 @@ export interface PropensityRun {
   metrics: { pre: TargetMetrics; post: TargetMetrics; counts: { real_calls: number; patients: number } };
 }
 export interface PropensityScores { available: boolean; reason: string | null; run: PropensityRun; calls: PropensityCall[] }
+
+/** One real call as a story (GET /api/phase2/story?call_id=…). Day offsets are calendar days from the call day. */
+export interface StoryEvent { day: number; date: string | null; kind: "placement" | "patient_payment" | "insurance_payment" | "adjustment"; label: string; amount: number }
+export interface PropensityStory {
+  call: { at: string | null; channel: string | null; contact_type: string | null; disposition: string | null; result: string | null;
+    actions: string[]; paid_on_call: number | null; talk_seconds: number | null; asked_fa: string | null; transferred_to: string | null;
+    ai_summary: string | null; ai_outcome: string | null };
+  patient: { accounts: number; hospital_accounts: number; physician_accounts: number; balance_placed: number;
+    first_placed_days: number | null; newest_placed_days: number | null; payments_before: number; paid_before: number;
+    payments_90d: number; last_payment_days: number | null; insurance_payments_before: number; adjustments_before: number;
+    first_payment_after_day: number | null };
+  events: StoryEvent[];
+  scores: { pre: PropensityCall | null; post: PropensityCall | null };
+}

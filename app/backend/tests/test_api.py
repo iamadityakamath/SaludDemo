@@ -69,3 +69,15 @@ def test_propensity_scores_missing(client, monkeypatch):
     monkeypatch.setattr(db, "fetch_all", lambda sql, params=(): [])
     d = client.get("/api/phase2/scores").json()
     assert d["available"] is False and "No scoring run" in d["reason"]
+
+
+def test_propensity_story(client, monkeypatch):
+    from salud_app.repositories import phase2 as repo
+    from salud_app.schemas import PropensityStory
+    monkeypatch.setattr(repo, "call_story", lambda cid: None if cid == "nope" else PropensityStory(
+        call={"at": None, "actions": []}, patient={"accounts": 1}, events=[{"day": -10, "kind": "patient_payment", "amount": 20.0}],
+        scores={"pre": {"score": 520}, "post": None}))
+    assert client.get("/api/phase2/story", params={"call_id": "nope"}).status_code == 404
+    assert client.get("/api/phase2/story").status_code == 422
+    d = client.get("/api/phase2/story", params={"call_id": "c1"}).json()
+    assert d["patient"]["accounts"] == 1 and d["events"][0]["kind"] == "patient_payment" and d["scores"]["post"] is None

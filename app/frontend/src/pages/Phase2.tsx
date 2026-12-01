@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import type { PropensityCall, Reason, Target, TargetMetrics } from "../api/types";
 import { useApi } from "../api/useApi";
 import { AppHeader } from "../components/AppHeader";
+import { PatientStory } from "../components/PatientStory";
 
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`);
 const auc = (v: number) => v.toFixed(2);
@@ -18,6 +19,10 @@ export function Phase2() {
   const [target, setTarget] = useState<Target>("pre");
   const [present, setPresent] = useState(true);
   const [open, setOpen] = useState<string | null>(null);
+  const [view, setView] = useState<"story" | "list">("story");
+  // one name per call, the same in both views: "Call N" by the before-call score (highest first)
+  const labels = useMemo(() => new Map((s.data?.calls ?? []).filter((c) => c.target === "pre" && c.scored)
+    .sort((a, b) => (b.probability ?? 0) - (a.probability ?? 0)).map((c, i) => [c.call_id, `Call ${i + 1}`])), [s.data]);
 
   const calls = useMemo(() => (s.data?.calls ?? []).filter((c) => c.target === target), [s.data, target]);
   const scored = calls.filter((c) => c.scored);
@@ -36,11 +41,25 @@ export function Phase2() {
         {s.data?.available && m && (
           <>
             <div className="pp-controls">
+              <div className="pp-seg" role="tablist" aria-label="View">
+                <button role="tab" aria-selected={view === "story"} className={view === "story" ? "on" : ""} onClick={() => setView("story")}>Patient story</button>
+                <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>All calls</button>
+              </div>
+              <label className="pp-toggle"><input type="checkbox" checked={present} onChange={(e) => setPresent(e.target.checked)} /> Presentation mode (hide call dates and IDs)</label>
+            </div>
+            {view === "story" && (
+              <>
+                <p className="pp-q">One of Salud's real patients, step by step: their accounts and payments, the score before the call, what happened on the
+                  call, how that changed the score, and whether they paid.</p>
+                <PatientStory calls={s.data.calls} label={labels} present={present} />
+              </>
+            )}
+            {view === "list" && (<>
+            <div className="pp-controls pp-sub">
               <div className="pp-seg" role="tablist" aria-label="Model">
                 <button role="tab" aria-selected={target === "pre"} className={target === "pre" ? "on" : ""} onClick={() => { setTarget("pre"); setOpen(null); }}>Before the call</button>
                 <button role="tab" aria-selected={target === "post"} className={target === "post" ? "on" : ""} onClick={() => { setTarget("post"); setOpen(null); }}>After the call</button>
               </div>
-              <label className="pp-toggle"><input type="checkbox" checked={present} onChange={(e) => setPresent(e.target.checked)} /> Presentation mode (hide call dates and IDs)</label>
             </div>
             <p className="pp-q">{target === "pre"
               ? "Before calling: will this patient make a payment from the call day to 30 days after?"
@@ -98,7 +117,7 @@ export function Phase2() {
                   <th>Main reasons</th><th>Outcome</th></tr></thead>
                 <tbody>
                   {scored.map((c, i) => (
-                    <CallRow key={c.call_id} c={c} rank={i + 1} present={present} open={open === c.call_id}
+                    <CallRow key={c.call_id} c={c} rank={i + 1} name={labels.get(c.call_id) ?? `Call ${i + 1}`} present={present} open={open === c.call_id}
                       onToggle={() => setOpen(open === c.call_id ? null : c.call_id)} />
                   ))}
                 </tbody>
@@ -117,6 +136,8 @@ export function Phase2() {
                 </table>
               </details>
             )}
+
+            </>)}
 
             <details className="pp-about">
               <summary>How these scores are made</summary>
@@ -162,12 +183,12 @@ function Chips({ items, kind }: { items: Reason[] | null; kind: "up" | "down" })
   return <>{items.slice(0, 2).map((r) => <span key={r.reason} className={`pp-chip ${kind}`}>{r.text} <b>{signed(r.points)}</b></span>)}</>;
 }
 
-function CallRow({ c, rank, present, open, onToggle }: { c: PropensityCall; rank: number; present: boolean; open: boolean; onToggle: () => void }) {
+function CallRow({ c, rank, name, present, open, onToggle }: { c: PropensityCall; rank: number; name: string; present: boolean; open: boolean; onToggle: () => void }) {
   return (
     <>
       <tr className={open ? "pp-row open" : "pp-row"} onClick={onToggle} tabIndex={0} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onToggle()} aria-expanded={open}>
         <td className="pp-rank">{rank}</td>
-        <td>{present ? `Call ${rank}` : <>{fmtDate(c.call_at)}<div className="pp-id">{c.tcn_record_id}</div></>}</td>
+        <td>{present ? name : <>{fmtDate(c.call_at)}<div className="pp-id">{c.tcn_record_id}</div></>}</td>
         <td>{channelShort(c.channel)}</td>
         <td>{c.history}</td>
         <td className="pp-score">
