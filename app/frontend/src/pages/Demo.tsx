@@ -224,7 +224,14 @@ function Timeline({ events, revealed }: { events: Current["events"]; revealed: b
 }
 
 function ScoreCard({ kind, s, before, title, q }: { kind: "pre" | "post"; s: DemoScore | null; before?: DemoScore | null; title: string; q: string }) {
-  const [hover, setHover] = useState(false);
+  const [hover, setHoverNow] = useState(false);
+  const leave = useRef<number | undefined>(undefined);
+  // closing waits a moment, so the pointer can travel from the card to the breakdown in the middle of the screen
+  const setHover = useCallback((on: boolean) => {
+    window.clearTimeout(leave.current);
+    if (on) setHoverNow(true); else leave.current = window.setTimeout(() => setHoverNow(false), 250);
+  }, []);
+  useEffect(() => () => window.clearTimeout(leave.current), []);
   const [pinned, setPinned] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { setPinned(false); setHover(false); }, [s]);
@@ -257,19 +264,20 @@ function ScoreCard({ kind, s, before, title, q }: { kind: "pre" | "post"; s: Dem
       <div className="dm-meta">Score <b>{s.score}</b> · band <span className={`pp-tier t-${tierClass(s.tier)}`}>{s.tier}</span> {s.band_range}</div>
       <div className="dm-top">{top.map((r) => <span key={r.reason} className={r.points < 0 ? "pp-chip down" : "pp-chip up"}>{r.text} <b>{signed(Math.round(r.points))}</b></span>)}</div>
       <div className="dm-hint">{pinned ? "Pinned · click again to close" : "Hover or click for why"}</div>
-      {open && <Breakdown s={s} title={title} />}
+      {open && <Breakdown s={s} title={title} pinned={pinned} onClose={() => { setPinned(false); setHoverNow(false); }} />}
     </div>
   );
 }
 
 /** Every input's points, biggest first: starting point + points = score. */
-function Breakdown({ s, title }: { s: DemoScore; title: string }) {
+function Breakdown({ s, title, pinned, onClose }: { s: DemoScore; title: string; pinned: boolean; onClose: () => void }) {
   const rows = Object.entries(s.points).map(([k, v]) => ({ k, text: v.text, p: v.points })).sort((a, b) => Math.abs(b.p) - Math.abs(a.p));
   const big = rows.filter((r) => Math.abs(r.p) >= 0.5), small = rows.length - big.length;
   const max = Math.max(10, ...big.map((r) => Math.abs(r.p)));
   return (
     <div className="dm-pop" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Why: ${title}`}>
-      <div className="dm-pop-h">Why {pct(s.probability)} {title.toLowerCase()}</div>
+      <div className="dm-pop-h">Why {pct(s.probability)} {title.toLowerCase()}
+        <button className="dm-pop-x" onClick={onClose} aria-label="Close">{pinned ? "Close ×" : "×"}</button></div>
       <div className="dm-row base"><span className="dm-name">Starting point</span><span className="dm-track" /><span className="dm-val">{Math.round(s.base)}</span></div>
       {big.map((r) => (
         <div className="dm-row" key={r.k}>
