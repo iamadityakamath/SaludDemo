@@ -36,3 +36,13 @@ class PropensityStory(BaseModel):
     events: list[dict]                         # placements, payments, insurance payments, adjustments (day offsets)
     scores: dict                               # {"pre": row, "post": row or None} from phase2.real_call_scores
     model_scores: list[dict] = []              # every model's probability for this call: [{target, model, probability, tier}]
+
+
+class PropensityDemo(BaseModel):
+    """The live-demo page: every scored real call to pick from, and one call in full (no dates, IDs or transcripts)."""
+    available: bool
+    reason: str | None = None
+    calls: list[dict] = []                     # picker: call_id, label, history, channel, pre and post chance
+    examples: list[dict] = []                  # named calls to present: call_id, title
+    headline: dict = {}                        # per target: model and rule AUC on the real calls, calls with an outcome
+    current: dict = {}                         # patient, events, call, pre, post (score, points, base), outcome

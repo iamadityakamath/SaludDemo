@@ -541,7 +541,9 @@ $("signout").onclick = async () => {
   await fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
   location.reload();
 };
-loadList().catch((e) => { if (e.message !== "sign in") $("list").innerHTML = `<div class="empty">Couldn't load calls: ${esc(e.message)}</div>`; });
+// ?call=<id> opens that call straight away (the Payment Propensity live demo links here).
+loadList().then(() => { const id = new URLSearchParams(location.search).get("call"); if (id && S.byId[id]) show(id); })
+  .catch((e) => { if (e.message !== "sign in") $("list").innerHTML = `<div class="empty">Couldn't load calls: ${esc(e.message)}</div>`; });
 </script>
 </body>
 </html>

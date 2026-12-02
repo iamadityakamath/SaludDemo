@@ -13,7 +13,12 @@ One app for both phases:
   mode hides call dates and IDs. **Compare models** puts the final model and the five team models side by side: accuracy on
   the real calls (each notebook's fair check, where no call is scored by a model trained on it), on unseen simulated
   patients, and pay rates by third; models trained with the real calls are flagged. Each patient story ends with every
-  model's score for that call. The scores come from the `phase2` tables in the team database (below; migrations 011–012,
+  model's score for that call. **Live demo** (`/phase2/demo` locally, `/propensity/demo` on the website) puts one real call
+  on one screen for presenting: the patient, the score before the call, the call (facts and AI summary), the score after
+  it, and a **Reveal what happened** button; hover or click a score for every input's points. Keys: ← → step through calls,
+  R reveals. A patient with several scored calls gets a strip of their calls in time order (click one to open it), and the
+  dropdown lists those patients first. **Open the call review ↗** opens the call in the call dashboard in a new tab (`?call=<id>` opens a call in
+  either dashboard). Its endpoint, `GET /api/phase2/demo?call_id=…`, returns no call dates, record IDs or transcripts. The scores come from the `phase2` tables in the team database (below; migrations 011–012,
   written by `salud-propensity score-real`).
 
 The app is self-contained: it doesn't import the research code in `src/`. The Phase 1 logic (Groq review prompt,

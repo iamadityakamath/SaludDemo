@@ -172,3 +172,6 @@ Newest entries go at the top of each section. (Kept up to date with every task; 
   sources and tied `call_id` to `source/file_id`; a migration was needed before the import could work.
 - **Reuse paid-for results.** The Stage 1 QA cache already held Groq reviews for all 76 calls; importing from the
   cache gave identical reviews with zero API calls.
+- **A demo page should hold back the answer.** The live-demo view hides the 30 days after the call (outcome and
+  timeline) until "Reveal", so the room sees the scores first; a public demo endpoint strips dates and record IDs
+  and is tested for it.

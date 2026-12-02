@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AgentDashboard } from "./pages/AgentDashboard";
+import { Demo } from "./pages/Demo";
 import { Home } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
 import { Phase2 } from "./pages/Phase2";
@@ -12,7 +13,7 @@ export function App() {
   if (SITE) {
     return (
       <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <Routes><Route path="*" element={<Phase2 />} /></Routes>
+        <Routes><Route path="demo" element={<Demo />} /><Route path="*" element={<Phase2 />} /></Routes>
       </BrowserRouter>
     );
   }
@@ -22,6 +23,7 @@ export function App() {
         <Route index element={<Home />} />
         <Route path="calls" element={<AgentDashboard />} />
         <Route path="phase2" element={<Phase2 />} />
+        <Route path="phase2/demo" element={<Demo />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
