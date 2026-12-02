@@ -125,3 +125,28 @@ export interface PropensityStory {
   scores: { pre: PropensityCall | null; post: PropensityCall | null };
   model_scores: { target: Target; model: string; probability: number; tier: string }[];
 }
+
+/** The live-demo page (GET /api/phase2/demo?call_id=…): no dates, IDs or transcripts. */
+export interface DemoScore {
+  score: number; probability: number; tier: string; band_range: string; base: number;
+  points: Record<string, { points: number; text: string }>; reasons_down: Reason[] | null; reasons_up: Reason[] | null;
+  outcome_known: boolean; paid: boolean | null;
+}
+export interface DemoPick { call_id: string; label: string; history: string; channel: string; pre: number; post: number | null;
+  patient: string | null; patient_calls: number }
+export interface DemoPatientCall { call_id: string; label: string; when: string; current: boolean; channel: string; pre: number; post: number | null; paid: boolean | null }
+export interface PropensityDemo {
+  available: boolean; reason: string | null;
+  calls: DemoPick[]; examples: { call_id: string; title: string }[];
+  headline: Partial<Record<Target, { model_auc: number; rule_auc: number; with_outcome: number }>>;
+  current: {
+    call_id: string; label: string; history: string; patient_label: string | null; patient_calls: DemoPatientCall[];
+    patient: PropensityStory["patient"];
+    events: Omit<StoryEvent, "date">[];
+    call: { channel: string | null; channel_short: string; contact_type: string | null; reached: string | null; result: string | null;
+      actions: string[]; paid_on_call: number | null; talk_seconds: number | null; asked_fa: string | null;
+      ai_summary: string | null; ai_outcome: string | null; dashboard_id: string | null };
+    pre: DemoScore | null; post: DemoScore | null; no_post_reason: string | null;
+    outcome: { known: boolean; paid: boolean | null; first_payment_after_day: number | null };
+  };
+}

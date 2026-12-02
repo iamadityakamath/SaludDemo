@@ -151,7 +151,9 @@ export function AgentDashboard() {
   }
 
   useEffect(() => {
-    loadList().catch((e) => { S.listError = `Couldn't load calls: ${(e as Error).message}`; render(); });
+    // ?call=<id> opens that call straight away (the Payment Propensity live demo links here)
+    loadList().then(() => { const id = new URLSearchParams(window.location.search).get("call"); if (id && S.byId[id]) show(id); })
+      .catch((e) => { S.listError = `Couldn't load calls: ${(e as Error).message}`; render(); });
     return () => window.clearTimeout(S.poll);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

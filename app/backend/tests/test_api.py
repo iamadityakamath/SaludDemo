@@ -81,3 +81,42 @@ def test_propensity_story(client, monkeypatch):
     assert client.get("/api/phase2/story").status_code == 422
     d = client.get("/api/phase2/story", params={"call_id": "c1"}).json()
     assert d["patient"]["accounts"] == 1 and d["events"][0]["kind"] == "patient_payment" and d["scores"]["post"] is None
+
+
+def test_propensity_demo(client, monkeypatch):
+    from salud_app.repositories import phase2 as repo
+    from salud_app.schemas import PropensityScores, PropensityStory
+
+    def row(cid, target, prob, score, paid, points):
+        return {"call_id": cid, "target": target, "tcn_record_id": "T-" + cid, "call_at": "2026-01-02T10:00:00", "channel": "Inbound Call",
+                "history": "never paid", "scored": True, "not_scored_reason": None, "probability": prob, "score": score, "tier": "C",
+                "points": points, "reasons_down": [], "reasons_up": [], "outcome_known": True, "paid": paid, "rule_score": 0.0}
+    calls = [row("c1", "pre", 0.4, 490, True, {"Payment recency": {"points": -12.0, "text": "never paid"}}),
+             row("c2", "pre", 0.6, 512, False, {"Payment recency": {"points": 5.0, "text": "paid recently"}}),
+             row("c1", "post", 0.7, 525, True, {"Payment plan set up on the call": {"points": 30.0, "text": "yes"}})]
+    auc = {"auc": 0.8, "low": 0.7, "high": 0.9}
+    monkeypatch.setattr(repo, "propensity_scores", lambda: PropensityScores(available=True, run={"metrics": {
+        "pre": {"model_auc": auc, "rule_auc": auc, "with_outcome": 2}}}, calls=calls))
+    monkeypatch.setattr(repo, "call_story", lambda cid: PropensityStory(
+        call={"at": "2026-01-02T10:00:00", "channel": "Inbound Call", "actions": ["Payment plan"], "ai_summary": "s"},
+        patient={"accounts": 1, "first_payment_after_day": 3},
+        events=[{"day": -10, "date": "2025-12-23", "kind": "patient_payment", "label": "Patient payment", "amount": 20.0}],
+        scores={"pre": next(c for c in calls if c["call_id"] == cid and c["target"] == "pre"),
+                "post": next((c for c in calls if c["call_id"] == cid and c["target"] == "post"), None)}))
+    from salud_app.repositories import demo
+    monkeypatch.setattr(demo, "_dashboard_id", lambda cid: "salud/" + cid + ".txt")
+    import datetime as dt
+    t0 = dt.datetime(2026, 1, 2, 10)
+    monkeypatch.setattr(demo, "_patients", lambda ids: {"c1": ("G1", t0), "c2": ("G1", t0 + dt.timedelta(days=3))})
+    d = client.get("/api/phase2/demo").json()
+    assert d["available"] and [c["label"] for c in d["calls"]] == ["Call 1", "Call 2"] and d["calls"][1]["post"] == 0.7
+    assert d["examples"][0] == {"call_id": "c2", "title": "A steady payer"}
+    assert "2026-" not in str(d) and "T-c" not in str(d)          # no dates or record IDs leave the demo endpoint
+    d = client.get("/api/phase2/demo", params={"call_id": "c1"}).json()["current"]
+    assert d["pre"]["base"] == 502.0 and d["post"]["base"] == 495.0 and d["outcome"]["first_payment_after_day"] == 3
+    assert d["call"]["channel_short"] == "Called in" and "date" not in d["events"][0] and d["call"]["dashboard_id"] == "salud/c1.txt"
+    d = client.get("/api/phase2/demo", params={"call_id": "c2"}).json()["current"]
+    assert d["post"] is None and d["no_post_reason"] and d["patient_label"] == "Patient 1"
+    assert [(p["label"], p["when"], p["current"]) for p in d["patient_calls"]] == [("Call 2", "3 days before", False), ("Call 1", "This call", True)]
+    assert "G1" not in str(client.get("/api/phase2/demo").json())   # patient IDs stay on the server
+    assert client.get("/api/phase2/demo", params={"call_id": "nope"}).status_code == 404
